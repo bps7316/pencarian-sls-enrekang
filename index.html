@@ -132,6 +132,8 @@
 
   body:not(.role-admin) .admin-only{display:none !important;}
   body.role-umum .staff-only{display:none !important;}
+  #usTable thead th{position:sticky;top:0;z-index:2;}
+  #usTable td{vertical-align:top;word-break:break-word;}
   .us-f{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--muted);}
   .us-f input,.us-f select,.us-f textarea{padding:7px 9px;border:1px solid var(--line);border-radius:3px;font:inherit;font-size:13px;font-weight:400;color:inherit;background:#fff;}
   body.role-umum .coord-editor{display:none !important;}
@@ -386,7 +388,7 @@
     <div class="tab-btn" data-tab="peta">Peta Sebaran</div>
     <div class="tab-btn" data-tab="rekap">Rekap per Kecamatan</div>
     <div class="tab-btn" data-tab="wilayah">Peta Wilayah Lengkap</div>
-    <div class="tab-btn" data-tab="usulan">📝 Usulan Perubahan</div>
+    <div class="tab-btn" data-tab="usulan">📝 Usulan Perubahan<span class="tab-badge admin-only" id="tabBadgeUsulan" style="display:none;"></span></div>
     <div class="tab-btn staff-only" data-tab="riwayat">🕘 Riwayat Update</div>
   </div>
 
@@ -686,6 +688,8 @@
         <label class="us-f">Jabatan / instansi<input type="text" id="usJabatan" placeholder="mis. Mitra PCL, Kepala Dusun, Staf Desa"></label>
         <label class="us-f">No. HP / kontak<input type="text" id="usKontak" placeholder="untuk konfirmasi bila perlu"></label>
       </div>
+      <input type="text" id="usHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;">
+      <label class="us-f" style="margin-top:10px;max-width:260px;">Pertanyaan pengaman: <span id="usSoal">…</span> = ?<input type="number" id="usJawab" inputmode="numeric" placeholder="jawaban"></label>
       <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
         <button class="btn" id="usKirimBtn">Kirim Usulan</button>
         <span id="usMsg" style="font-size:12.5px;"></span>
@@ -697,9 +701,11 @@
         <select id="usFStatus" style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;"><option value="">Semua status</option><option>Baru</option><option>Diproses</option><option>Diterima</option><option>Ditolak</option></select>
         <input type="text" id="usFCari" placeholder="Cari desa / nama / uraian..." style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;">
         <button class="btn outline" id="usRefreshBtn" style="padding:5px 9px;">↻ Muat ulang</button>
+        <label style="font-size:12.5px;display:flex;align-items:center;gap:4px;"><input type="checkbox" id="usFSaya"> Usulan saya</label>
         <button class="btn outline admin-only" id="usCsvBtn" style="padding:5px 9px;">Unduh CSV</button>
+        <button class="btn admin-only" id="usPslsBtn" style="padding:5px 9px;" title="Unduh usulan berstatus Diterima dalam format kolom Daftar PSLS BPS">⬇ Ekspor Daftar PSLS (Diterima)</button>
       </div>
-      <div class="table-scroll"><table id="usTable">
+      <div class="table-scroll" style="max-height:480px;overflow:auto;"><table id="usTable">
         <thead><tr><th>Waktu</th><th>Jenis</th><th>Wilayah</th><th>Usulan &amp; uraian</th><th>Pengusul</th><th>Status</th></tr></thead>
         <tbody id="usBody"><tr class="empty-row"><td colspan="6">Buka tab ini untuk memuat daftar.</td></tr></tbody>
       </table></div>
@@ -1451,7 +1457,7 @@ const MAP_STYLE = 'https://tiles.openfreemap.org/styles/bright';
    tidak pernah membongkar ulang peta, sehingga semua lapisan kustom (batas wilayah, klaster, dll.)
    TIDAK PERNAH hilang/perlu dipasang ulang, dan beralih mode jadi instan tanpa flicker. */
 // Prefix/nama layer kustom milik kita sendiri — TIDAK boleh ikut disembunyikan saat toggle Default/Satelit.
-const CUSTOM_LAYER_PREFIXES = ['esri-satellite', 'sls-boundaries', 'peta-sls', 'peta-desa', 'cluster', 'jalan-peta', 'kantor-'];
+const CUSTOM_LAYER_PREFIXES = ['esri-satellite', 'sls-boundaries', 'peta-sls', 'peta-desa', 'cluster', 'jalan-peta', 'kantor-', 'usulan-'];
 function isCustomLayerId(id){
   return CUSTOM_LAYER_PREFIXES.some(p => id === p || id.indexOf(p) === 0);
 }
@@ -2760,6 +2766,7 @@ function ensureExtraLayers(map){
         map.on('mouseleave', id, ()=>{ map.getCanvas().style.cursor=''; });
       });
     }
+    try{ ensureUsulanLayer(map); }catch(e){}
     if(map._applyExtraVisibility) map._applyExtraVisibility();
   }catch(e){ console.warn('Gagal memasang lapisan tambahan:', e && e.message); }
 }
@@ -2828,7 +2835,8 @@ function addExtraLayerToggles(map, containerId, section){
   const groups = [
     {key:'jalan',  label:'Jalan (kabupaten, kecamatan, desa)', color:'#e4572e', layers:['jalan-peta-line']},
     {key:'kdesa',  label:'Kantor Desa/Kelurahan', color:'#d62828', layers:['kantor-desa-circle','kantor-desa-label']},
-    {key:'kkec',   label:'Kantor Kecamatan', color:'#0b3d91', layers:['kantor-kec-circle','kantor-kec-label']}
+    {key:'kkec',   label:'Kantor Kecamatan', color:'#0b3d91', layers:['kantor-kec-circle','kantor-kec-label']},
+    {key:'usulan', label:'Usulan perubahan (🟠 baru · 🔵 diproses · 🟢 diterima)', color:'#f59e0b', layers:['usulan-peta-circle']}
   ];
   groups.forEach(g=>{ extraVisible[containerId+'|'+g.key] = false; });
   function applyVisibility(){
@@ -2843,6 +2851,7 @@ function addExtraLayerToggles(map, containerId, section){
         extraVisible[containerId+'|'+g.key] = checked;
         applyVisibility();
         if(checked && !extraLoadPromise) loadExtraData();
+        if(checked && g.key==='usulan'){ try{ ensureUsulanLayer(map); if(!usRows.length) loadUsulan(); else usRefreshMaps(); }catch(e){} }
       }, g.color));
     });
     addKantorSearchBox(map, containerId, section);
@@ -3378,9 +3387,52 @@ function updateTabBadges(){
   if(bDesa){ bDesa.textContent = '⏳ '+nDesa; bDesa.style.display = nDesa>0 ? 'inline-block' : 'none'; }
 }
 
+/* ---------- ALIAS NAMA LAMA (MFD 2025-2) ---------- */
+const MFD_ALIAS = [
+  {lama:['botto kuang'], desa:'batu mila', ke:'botto dengen', ket:'Dusun <b>Botto Kuang</b> digabung ke <b>Dusun Botto Dengen</b> (Desa Batu Mila, MFD 2026-1).'},
+  {lama:['pedunian','pendunian'], desa:'pepandungan', ke:'dante koa', ket:'Dusun <b>Pedunian</b> digabung ke <b>Dusun Dante Koa</b> (Desa Pepandungan, MFD 2026-1).'}
+];
+function aliasUntuk(q){
+  q = (q||'').trim().toLowerCase();
+  if(q.length < 4) return null;
+  return MFD_ALIAS.find(a=>a.lama.some(n=>n.includes(q) || q.includes(n))) || null;
+}
+/* ---------- CEK TITIK vs POLIGON ---------- */
+const titikCek = new Map();
+function titikDiLuarBatas(row){
+  if(!slsBoundaryData || typeof turf==='undefined') return false;
+  const lat = parseFloat(row.lat), lng = parseFloat(row.lng);
+  if(!isFinite(lat) || !isFinite(lng) || (!lat && !lng)) return false;
+  const key = row.id+'|'+lat+'|'+lng+'|'+mfdVersion;
+  if(titikCek.has(key)) return titikCek.get(key);
+  let out = false;
+  const f = findSlsBoundaryFeature(row.kdkec,row.kddesa,row.kdsls,row.kdsubsls);
+  if(f){ try{ out = !turf.booleanPointInPolygon(turf.point([lng,lat]), f); }catch(e){ out=false; } }
+  titikCek.set(key,out);
+  return out;
+}
+function titikLuarBadge(row){
+  return titikDiLuarBatas(row) ? ' <span class="pill" style="background:#fde8e8;color:#9b1c1c;border:1px solid #f1b0b0;" title="Titik koordinat ini berada di luar poligon batas SLS-nya. Periksa atau perbarui titik.">⚠ Titik di luar batas</span>' : '';
+}
+function usulanBadgeSls(row){
+  if(typeof usOpenSls==='undefined' || !usOpenSls) return '';
+  const k=[row.kdkec,row.kddesa,row.kdsls,row.kdsubsls].map(Number).join('-');
+  return usOpenSls.has(k) ? ' <span class="pill admin-only" style="background:#fff3d6;color:#8a5a00;border:1px solid #f0cd7c;" title="Ada usulan perubahan yang belum selesai untuk SLS ini (lihat tab Usulan Perubahan)">📝 Usulan</span>' : '';
+}
+function usulanBadgeDesa(row){
+  if(typeof usOpenDesa==='undefined' || !usOpenDesa) return '';
+  return usOpenDesa.has(String(row.nmdesa||'').toLowerCase()) ? ' <span class="pill admin-only" style="background:#fff3d6;color:#8a5a00;border:1px solid #f0cd7c;" title="Ada usulan perubahan yang belum selesai di desa ini">📝 Usulan</span>' : '';
+}
+
+function slsAliasBanner(a){
+  let el = document.getElementById('slsAliasInfo');
+  if(!el){ el = document.createElement('div'); el.id='slsAliasInfo'; el.style.cssText='margin:6px 0;padding:8px 11px;border:1px solid #a9d8ef;background:#e9f6fd;border-radius:4px;font-size:12.5px;display:none;'; slsBreadcrumb.parentNode.insertBefore(el, slsBreadcrumb.nextSibling); }
+  if(a){ el.innerHTML = 'ℹ️ Nama lama ditemukan: '+a.ket+' Hasil di bawah menampilkan dusun tujuan penggabungan.'; el.style.display='block'; } else el.style.display='none';
+}
 function renderSls(){
   ensureDupFlags();
   const q = slsSearch.value.trim().toLowerCase();
+  const aliasHit = aliasUntuk(q);
   const kec = slsKecFilter.value;
   const desa = slsDesaFilter.value;
   let filtered = SLS_DATA.filter(row=>{
@@ -3391,8 +3443,10 @@ function renderSls(){
     if(slsOnlyFavorite.checked && !favoriteSlsIds.has(row.id)) return false;
     if(!q) return true;
     const hay = [row.nmsls,row.nmkec,row.nmdesa,row.kdsls,row.kdsubsls,row.idsubsls,row.id].join(' ').toLowerCase();
-    return hay.includes(q);
+    if(hay.includes(q)) return true;
+    return !!(aliasHit && String(row.nmsls||'').toLowerCase().includes(aliasHit.ke) && String(row.nmdesa||'').toLowerCase().includes(aliasHit.desa));
   });
+  slsAliasBanner(aliasHit);
   if(slsSort.key === '_distance' && slsUserLocation){
     filtered = [...filtered].sort((a,b)=>{
       const da = slsDistanceKm(a), db = slsDistanceKm(b);
@@ -3432,7 +3486,7 @@ function renderSls(){
         <td>${highlight(row.nmdesa,q)}</td>
         <td class="col-code">${pad(row.kdsls,4)}</td>
         <td class="col-code">${pad(row.kdsubsls,2)}</td>
-        <td><span class="col-coord-text">${mapsLink(row.lat,row.lng)}</span> <button class="action-btn coord coord-editor" title="Perbarui titik koordinat lewat peta / cari lokasi / GPS" onclick="openSlsCoordEdit(${row.id})">📍 Update</button> <button class="action-btn staff-only" type="button" title="Lihat riwayat perubahan khusus item ini" onclick="openItemHistory('${(row.nmsls||'').replace(/'/g,"\\'")}')">🕒 Riwayat</button> <button class="action-btn staff-only" type="button" title="Buat QR code titik ini untuk dicetak/ditempel di lokasi" onclick="openQrModal('sls',${row.id},'${(row.nmsls||'').replace(/'/g,"\\'")}')">📱 QR</button>${verifBadge(row,'sls',row.id,row.nmsls)}${noBoundaryBadge(row)}</td>
+        <td><span class="col-coord-text">${mapsLink(row.lat,row.lng)}</span> <button class="action-btn coord coord-editor" title="Perbarui titik koordinat lewat peta / cari lokasi / GPS" onclick="openSlsCoordEdit(${row.id})">📍 Update</button> <button class="action-btn staff-only" type="button" title="Lihat riwayat perubahan khusus item ini" onclick="openItemHistory('${(row.nmsls||'').replace(/'/g,"\\'")}')">🕒 Riwayat</button> <button class="action-btn staff-only" type="button" title="Buat QR code titik ini untuk dicetak/ditempel di lokasi" onclick="openQrModal('sls',${row.id},'${(row.nmsls||'').replace(/'/g,"\\'")}')">📱 QR</button>${verifBadge(row,'sls',row.id,row.nmsls)}${noBoundaryBadge(row)}${titikLuarBadge(row)}${usulanBadgeSls(row)}</td>
         <td class="admin-only">
           <button class="action-btn edit" onclick="openSlsEdit(${row.id})">Edit</button>
           <button class="action-btn del" onclick="deleteSls(${row.id})">Hapus</button>
@@ -3573,7 +3627,7 @@ function renderDesa(){
         <td>${row.jml_sls}</td>
         <td>${row.jml_nonsls}</td>
         <td>${row.jml_bs}</td>
-        <td><span class="col-coord-text">${mapsLink(row.lat,row.lng)}</span> <button class="action-btn coord coord-editor" title="Perbarui titik koordinat lewat peta / cari lokasi / GPS" onclick="openDesaCoordEdit(${row.iddesa})">📍 Update</button> <button class="action-btn staff-only" type="button" title="Lihat riwayat perubahan khusus item ini" onclick="openItemHistory('${(row.nmdesa||'').replace(/'/g,"\\'")}')">🕒 Riwayat</button> <button class="action-btn staff-only" type="button" title="Buat QR code titik ini untuk dicetak/ditempel di lokasi" onclick="openQrModal('desa',${row.iddesa},'${(row.nmdesa||'').replace(/'/g,"\\'")}')">📱 QR</button>${verifBadge(row,'desa',row.iddesa,row.nmdesa)}</td>
+        <td><span class="col-coord-text">${mapsLink(row.lat,row.lng)}</span> <button class="action-btn coord coord-editor" title="Perbarui titik koordinat lewat peta / cari lokasi / GPS" onclick="openDesaCoordEdit(${row.iddesa})">📍 Update</button> <button class="action-btn staff-only" type="button" title="Lihat riwayat perubahan khusus item ini" onclick="openItemHistory('${(row.nmdesa||'').replace(/'/g,"\\'")}')">🕒 Riwayat</button> <button class="action-btn staff-only" type="button" title="Buat QR code titik ini untuk dicetak/ditempel di lokasi" onclick="openQrModal('desa',${row.iddesa},'${(row.nmdesa||'').replace(/'/g,"\\'")}')">📱 QR</button>${verifBadge(row,'desa',row.iddesa,row.nmdesa)}${usulanBadgeDesa(row)}</td>
         <td class="admin-only">
           <button class="action-btn edit" onclick="openDesaEdit(${row.iddesa})">Edit</button>
           <button class="action-btn del" onclick="deleteDesa(${row.iddesa})">Hapus</button>
@@ -3952,6 +4006,7 @@ function setRole(role){
   currentRole = role;
   rolePill.textContent = role==='umum' ? 'UMUM' : `${role.toUpperCase()} — ${currentUserName}`;
   rolePill.className = 'role-pill ' + role;
+  try{ if(role==='admin' || usRows.length) loadUsulan(); }catch(e){}
   loginBtn.style.display = (role==='umum') ? 'inline-block' : 'none';
   logoutBtn.style.display = (role==='umum') ? 'none' : 'inline-block';
 }
@@ -5297,7 +5352,7 @@ renderPeta();
 // Placeholder belum diganti = anggap belum dikonfigurasi.
 /* ---------- USULAN PERUBAHAN WILAYAH ---------- */
 const US_STATUS = ['Baru','Diproses','Diterima','Ditolak'];
-let usRows = [];
+var usRows = [], usOpenSls = null, usOpenDesa = null, usMapList = [];
 function usEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function usEl(id){ return document.getElementById(id); }
 
@@ -5342,8 +5397,9 @@ usEl('usKirimBtn').addEventListener('click', async ()=>{
     nama_baru: usEl('usNamaBaru').value.trim(), kd_sls_baru: usEl('usKdSls').value.trim(), kd_sub_baru: usEl('usKdSub').value.trim(), ubah_batas: usEl('usBatas').value, muatan: usEl('usMuatan').value, jml_kk: usEl('usKK').value, jml_btt: usEl('usBTT').value, jml_bbtt: usEl('usBBTT').value, jml_btt_kosong: usEl('usBTTK').value, jml_bku: usEl('usBKU').value, koordinat: usEl('usKoord').value.trim(),
     keterangan: usEl('usKet').value.trim(), pengusul: usEl('usNama').value.trim(),
     jabatan: usEl('usJabatan').value.trim(), kontak: usEl('usKontak').value.trim(),
-    mfd: mfdVersion
+    mfd: mfdVersion, hp: usEl('usHp').value, device: (typeof ensureDeviceId==='function'?ensureDeviceId():'')
   };
+  if(parseInt(usEl('usJawab').value,10) !== usSoalA+usSoalB) return usMsg('Jawaban pertanyaan pengaman salah.');
   if(!d.jenis) return usMsg('Pilih jenis usulan.');
   if(d.kd_sls_baru && !/^\d{1,4}$/.test(d.kd_sls_baru)) return usMsg('Kode SLS sesudah harus angka (maks. 4 digit).');
   if(d.kd_sub_baru && !/^\d{1,2}$/.test(d.kd_sub_baru)) return usMsg('Kode Sub SLS sesudah harus angka (maks. 2 digit).');
@@ -5352,13 +5408,18 @@ usEl('usKirimBtn').addEventListener('click', async ()=>{
   if(!d.pengusul) return usMsg('Nama pengusul wajib diisi.');
   if(d.koordinat && !/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(d.koordinat)) return usMsg('Format titik lokasi: lat, lng (mis. -3.40, 119.85).');
   if(!APPS_SCRIPT_URL) return usMsg('Belum tersambung ke Google Sheets (mode offline).');
+  const kunciD = d.kode_sls ? usKunci(d.kode_sls) : '';
+  const dup = usRows.filter(r=>usTerbuka(r) && (kunciD ? (r.kode_sls && usKunci(r.kode_sls)===kunciD) : (r.nmdesa===d.nmdesa && r.jenis===d.jenis)));
+  if(dup.length && !confirm('Sudah ada '+dup.length+' usulan yang belum selesai untuk '+(kunciD ? 'SLS ini' : 'desa dan jenis ini')+' (contoh: "'+(dup[0].keterangan||'').slice(0,80)+'" oleh '+dup[0].pengusul+', status '+(dup[0].status||'Baru')+').\n\nTetap kirim usulan baru?')) return;
   const btn = usEl('usKirimBtn'); btn.disabled = true; usMsg('Mengirim...', true);
   try {
     const r = await postApi({ sheet:'usulan', action:'usulan_add', data:d });
     if(!r || r.success !== true) throw new Error((r && r.error) ? 'server: '+r.error+' (pastikan kode Apps Script usulan sudah dipasang & di-deploy versi baru)' : 'respons server tidak dikenali (Apps Script belum diperbarui)');
     try { localStorage.setItem('us_nama', d.pengusul); localStorage.setItem('us_jabatan', d.jabatan); localStorage.setItem('us_kontak', d.kontak); } catch(e){}
     ['usJenis','usNamaBaru','usKdSls','usKdSub','usBatas','usMuatan','usKK','usBTT','usBBTT','usBTTK','usBKU','usKoord','usKet'].forEach(i=>usEl(i).value='');
-    usMsg('✓ Usulan terkirim. Terima kasih.', true);
+    usSoalBaru();
+    if(r.id && r.id!=='ok') usSimpanMine(r.id);
+    usMsg('✓ Usulan terkirim. Nomor usulan Anda: '+(r.id||'-')+' (simpan untuk melacak; centang "Usulan saya" di daftar).', true);
     showToast('Usulan terkirim','success');
     loadUsulan();
   } catch(err){
@@ -5367,6 +5428,91 @@ usEl('usKirimBtn').addEventListener('click', async ()=>{
   } finally { btn.disabled = false; }
 });
 
+function usMine(){ try{ return JSON.parse(localStorage.getItem('us_mine')||'[]'); }catch(e){ return []; } }
+function usSimpanMine(id){ try{ const a=usMine(); a.unshift(String(id)); localStorage.setItem('us_mine', JSON.stringify(a.slice(0,50))); }catch(e){} }
+function usKunci(k){ return String(k||'').split('-').map(Number).join('-'); }
+function usTerbuka(r){ const st=r.status||'Baru'; return st==='Baru' || st==='Diproses'; }
+function updateUsulanBadges(){
+  const open = usRows.filter(usTerbuka);
+  const baru = usRows.filter(r=>(r.status||'Baru')==='Baru').length;
+  const b = usEl('tabBadgeUsulan'); if(b){ b.textContent='📝 '+baru; b.style.display = baru>0 ? 'inline-block' : 'none'; }
+  const sig = open.map(r=>r.kode_sls+'|'+r.nmdesa).sort().join(';');
+  if(sig === window.__usSig) return;
+  window.__usSig = sig;
+  usOpenSls = new Set(open.filter(r=>r.kode_sls).map(r=>usKunci(r.kode_sls)));
+  usOpenDesa = new Set(open.map(r=>String(r.nmdesa||'').toLowerCase()));
+  if(currentRole==='admin'){ try{ renderSls(); renderDesa(); }catch(e){} }
+}
+function usGeo(){
+  return {type:'FeatureCollection', features: usRows.map(r=>{
+    const m = String(r.koordinat||'').split(',').map(parseFloat);
+    if(m.length!==2 || m.some(isNaN)) return null;
+    return {type:'Feature', geometry:{type:'Point',coordinates:[m[1],m[0]]},
+      properties:{id:r.id, jenis:r.jenis, status:r.status||'Baru', nmdesa:r.nmdesa, pengusul:r.pengusul, ket:r.keterangan, nama_baru:r.nama_baru||''}};
+  }).filter(Boolean)};
+}
+function ensureUsulanLayer(map){
+  if(!map || !map.getStyle()) return;
+  if(!map.getSource('usulan-peta')){
+    map.addSource('usulan-peta', {type:'geojson', data:usGeo()});
+    map.addLayer({ id:'usulan-peta-circle', type:'circle', source:'usulan-peta', layout:{visibility:'none'},
+      paint:{ 'circle-radius':8, 'circle-stroke-width':2.5, 'circle-stroke-color':'#ffffff',
+        'circle-color':['match',['get','status'],'Baru','#f59e0b','Diproses','#2563eb','Diterima','#16a34a','Ditolak','#9ca3af','#f59e0b'] } });
+    map.on('click','usulan-peta-circle',e=>{
+      const f = e.features && e.features[0]; if(!f) return; const p=f.properties;
+      new maplibregl.Popup({maxWidth:'270px'}).setLngLat(f.geometry.coordinates)
+        .setHTML('<b>'+usEsc(p.jenis)+'</b><br>'+usEsc(p.nmdesa)+' · <b>'+usEsc(p.status)+'</b>'+(p.nama_baru?'<br>Usulan: '+usEsc(p.nama_baru):'')+'<br><span style="font-size:12px;color:#555;">'+usEsc(p.ket)+'<br>Pengusul: '+usEsc(p.pengusul)+' ('+usEsc(p.id)+')</span>').addTo(map);
+    });
+    map.on('mouseenter','usulan-peta-circle',()=>{ map.getCanvas().style.cursor='pointer'; });
+    map.on('mouseleave','usulan-peta-circle',()=>{ map.getCanvas().style.cursor=''; });
+  }
+  if(usMapList.indexOf(map)<0) usMapList.push(map);
+}
+function usRefreshMaps(){ usMapList.forEach(m=>{ try{ const src=m.getSource('usulan-peta'); if(src) src.setData(usGeo()); }catch(e){} }); }
+
+/* Ekspor usulan berstatus Diterima ke kolom Daftar PSLS BPS */
+function usLoadXlsx(){
+  if(window.XLSX) return Promise.resolve(true);
+  return new Promise(res=>{
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    sc.onload = ()=>res(!!window.XLSX); sc.onerror = ()=>res(false);
+    document.head.appendChild(sc);
+  });
+}
+function usPslsRows(acc){
+  return acc.map(r=>{
+    const kd = String(r.kode_sls||'').split('-');
+    const des = DESA_DATA.find(x=>x.nmkec===r.nmkec && x.nmdesa===r.nmdesa) || {};
+    const kec = kd[0]!==undefined && kd[0]!=='' ? kd[0] : des.kdkec, kdes = kd[1]!==undefined && kd[1]!=='' ? kd[1] : des.kddesa;
+    const namaLama = String(r.nama_sls||'').replace(/\s*\([^)]*\)\s*$/,'');
+    const sls2 = r.kd_sls_baru || kd[2] || '', sub2 = r.kd_sub_baru || kd[3] || '';
+    return [
+      73,16,pad(kec,3),pad(kdes,3),kd[2]!==undefined?pad(kd[2],4):'',kd[3]!==undefined?pad(kd[3],2):'',namaLama,
+      73,16,pad(kec,3),pad(kdes,3),r.nmdesa,sls2!==''?pad(sls2,4):'',sub2!==''?pad(sub2,2):'',r.muatan||'',r.jml_kk||'',r.jml_btt||'',r.jml_bbtt||'',r.jml_btt_kosong||'',r.jml_bku||'',r.nama_baru||namaLama,
+      parseInt(r.jenis,10)||'', r.ubah_batas==='Ya'?1:(r.ubah_batas==='Tidak'?2:''),
+      r.id, r.nmkec, r.pengusul, r.keterangan
+    ];
+  });
+}
+usEl('usPslsBtn').addEventListener('click', async ()=>{
+  const acc = usRows.filter(r=>r.status==='Diterima');
+  if(!acc.length){ alert('Belum ada usulan berstatus "Diterima". Ubah status usulan menjadi Diterima dahulu.'); return; }
+  const head1 = ['KONDISI SEBELUM PERUBAHAN','','','','','','','KONDISI SETELAH PERUBAHAN','','','','','','','','','','','','','','STATUS PERUBAHAN','PERUBAHAN BATAS','INFO USULAN (bukan bagian formulir)','','',''];
+  const head2 = ['Prov','Kab/Kota','Kec','Desa/Kel','Kode SLS/Non SLS','Sub SLS','Nama SLS Lengkap','Prov','Kab/Kota','Kec','Desa/Kel','Nama Desa/Kelurahan','Kode SLS/Non SLS','Sub SLS','Muatan Dominan','Jumlah KK','Jumlah BTT','Jumlah BBTT','Jumlah BTT Kosong','Jumlah BKU','Nama SLS Lengkap','Status Perubahan Wilayah SLS/Sub SLS (1-9)','Ada perubahan batas? (1=Ya, 2=Tidak)','ID usulan','Kecamatan','Pengusul','Keterangan'];
+  const body = usPslsRows(acc);
+  const ok = await usLoadXlsx();
+  if(ok){
+    const aoa = [['BADAN PUSAT STATISTIK'],['DAFTAR PSLS — PERUBAHAN SATUAN LINGKUNGAN SETEMPAT'],['Provinsi: [73] SULAWESI SELATAN'],['Kabupaten/Kota: [16] ENREKANG'],[],head1,head2,...body];
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = head2.map((h,i)=>({wch: i===6||i===20||i===26 ? 34 : (i===11?22:12)}));
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'PSLS');
+    XLSX.writeFile(wb, 'daftar_psls_usulan_diterima.xlsx');
+  } else {
+    downloadCsv('daftar_psls_usulan_diterima.csv', head2, body);
+    showToast('Pustaka Excel tidak bisa dimuat; berkas diunduh dalam format CSV.','error');
+  }
+});
 async function loadUsulan(){
   if(usEl('usKec').options.length<=1) usFillKec();
   const body = usEl('usBody');
@@ -5376,6 +5522,7 @@ async function loadUsulan(){
     const r = await res.json();
     if(!Array.isArray(r)) throw new Error('bukan daftar usulan');
     usRows = r.slice().reverse();
+    try{ updateUsulanBadges(); usRefreshMaps(); }catch(e2){}
   } catch(e){
     body.innerHTML = '<tr class="empty-row"><td colspan="6">Daftar belum bisa dimuat: Apps Script belum diperbarui untuk fitur usulan (atau tidak ada koneksi).</td></tr>';
     return;
@@ -5385,7 +5532,8 @@ async function loadUsulan(){
 function renderUsulan(){
   const st = usEl('usFStatus').value, q = usEl('usFCari').value.trim().toLowerCase();
   const isAdmin = currentRole === 'admin';
-  const rows = usRows.filter(r=>(!st || (r.status||'Baru')===st) && (!q || JSON.stringify(r).toLowerCase().includes(q)));
+  const mine = usEl('usFSaya').checked ? usMine() : null;
+  const rows = usRows.filter(r=>(!st || (r.status||'Baru')===st) && (!q || JSON.stringify(r).toLowerCase().includes(q)) && (!mine || mine.includes(String(r.id))));
   usEl('usCount').textContent = `(${rows.length} dari ${usRows.length})`;
   usEl('usBody').innerHTML = rows.length ? rows.map(r=>{
     const s = r.status || 'Baru';
@@ -5393,7 +5541,7 @@ function renderUsulan(){
     const stat = isAdmin
       ? `<select data-id="${usEsc(r.id)}" class="us-st">${US_STATUS.map(x=>`<option ${x===s?'selected':''}>${x}</option>`).join('')}</select><br><button class="action-btn us-cat" data-id="${usEsc(r.id)}">📝 Catatan</button>`
       : `<b style="color:${kk}">${usEsc(s)}</b>`;
-    const koor = r.koordinat ? ` · <a href="https://www.google.com/maps?q=${encodeURIComponent(r.koordinat.replace(/\s/g,''))}" target="_blank" rel="noopener">📍 peta</a>` : '';
+    const koor = r.koordinat ? ` · <a href="#" class="us-lihat" data-k="${usEsc(r.koordinat)}" data-n="${usEsc(r.nmdesa)}">🗺 Lihat di peta</a> · <a href="https://www.google.com/maps?q=${encodeURIComponent(r.koordinat.replace(/\s/g,''))}" target="_blank" rel="noopener">Google Maps</a>` : '';
     return `<tr><td style="white-space:nowrap">${usEsc(String(r.waktu||'').slice(0,16).replace('T',' '))}</td>
       <td>${usEsc(r.jenis)}</td>
       <td>${usEsc(r.nmdesa)}<br><small>${usEsc(r.nmkec)}${r.nama_sls?' · '+usEsc(r.nama_sls):''}</small></td>
@@ -5402,6 +5550,7 @@ function renderUsulan(){
       <td>${stat}</td></tr>`;
   }).join('') : '<tr class="empty-row"><td colspan="6">Belum ada usulan.</td></tr>';
 }
+usEl('usFSaya').addEventListener('change', renderUsulan);
 usEl('usFStatus').addEventListener('change', renderUsulan);
 usEl('usFCari').addEventListener('input', renderUsulan);
 usEl('usRefreshBtn').addEventListener('click', loadUsulan);
@@ -5420,6 +5569,20 @@ usEl('usBody').addEventListener('change', e=>{
   }
 });
 usEl('usBody').addEventListener('click', e=>{
+  const lk = e.target.closest && e.target.closest('.us-lihat');
+  if(lk){
+    e.preventDefault();
+    const m = lk.dataset.k.split(',').map(x=>parseFloat(x));
+    if(m.length!==2 || m.some(isNaN)) return;
+    switchTabUI('peta');
+    setTimeout(()=>{
+      if(typeof mapPeta==='undefined' || !mapPeta) return;
+      mapPeta.resize(); mapPeta.flyTo({center:[m[1],m[0]], zoom:16});
+      try{ if(window.usMarker) window.usMarker.remove();
+        window.usMarker = new maplibregl.Marker({color:'#d6336c'}).setLngLat([m[1],m[0]]).setPopup(new maplibregl.Popup().setText('Usulan: '+lk.dataset.n)).addTo(mapPeta); window.usMarker.togglePopup(); }catch(e){}
+    }, 250);
+    return;
+  }
   if(e.target.classList.contains('us-cat')){
     const row = usRows.find(r=>String(r.id)===e.target.dataset.id); if(!row) return;
     const c = prompt('Catatan Admin untuk usulan ini:', row.catatan_admin||'');
@@ -5433,6 +5596,10 @@ usEl('usCsvBtn').addEventListener('click', ()=>{
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
   a.download = 'usulan_wilayah.csv'; a.click();
 });
+function usSoalBaru(){ usSoalA=2+Math.floor(Math.random()*8); usSoalB=2+Math.floor(Math.random()*8); usEl('usSoal').textContent=usSoalA+' + '+usSoalB; usEl('usJawab').value=''; }
+let usSoalA=0, usSoalB=0;
+setInterval(()=>{ if(currentRole==='admin' && document.visibilityState==='visible') loadUsulan(); }, 180000);
+usSoalBaru();
 usFillKec();
 
 if(APPS_SCRIPT_URL === 'PASTE_URL_WEB_APP_ANDA_DI_SINI') APPS_SCRIPT_URL = '';
