@@ -5355,7 +5355,7 @@ usEl('usKirimBtn').addEventListener('click', async ()=>{
   const btn = usEl('usKirimBtn'); btn.disabled = true; usMsg('Mengirim...', true);
   try {
     const r = await postApi({ sheet:'usulan', action:'usulan_add', data:d });
-    if(r && r.success === false) throw new Error(r.error || 'Ditolak server');
+    if(!r || r.success !== true) throw new Error((r && r.error) ? 'server: '+r.error+' (pastikan kode Apps Script usulan sudah dipasang & di-deploy versi baru)' : 'respons server tidak dikenali (Apps Script belum diperbarui)');
     try { localStorage.setItem('us_nama', d.pengusul); localStorage.setItem('us_jabatan', d.jabatan); localStorage.setItem('us_kontak', d.kontak); } catch(e){}
     ['usJenis','usNamaBaru','usKdSls','usKdSub','usBatas','usMuatan','usKK','usBTT','usBBTT','usBTTK','usBKU','usKoord','usKet'].forEach(i=>usEl(i).value='');
     usMsg('✓ Usulan terkirim. Terima kasih.', true);
@@ -5372,10 +5372,12 @@ async function loadUsulan(){
   const body = usEl('usBody');
   if(!APPS_SCRIPT_URL){ body.innerHTML = '<tr class="empty-row"><td colspan="6">Mode offline: daftar usulan tidak tersedia.</td></tr>'; return; }
   try {
-    const r = await fetchSheetRows('usulan');
-    usRows = (Array.isArray(r) ? r : (r.rows||[])).slice().reverse();
+    const res = await fetch(`${APPS_SCRIPT_URL}?sheet=usulan&token=${encodeURIComponent(currentRole==='admin'?authToken:'')}&t=${Date.now()}`);
+    const r = await res.json();
+    if(!Array.isArray(r)) throw new Error('bukan daftar usulan');
+    usRows = r.slice().reverse();
   } catch(e){
-    body.innerHTML = '<tr class="empty-row"><td colspan="6">Daftar belum bisa dimuat (tab "usulan" di Apps Script belum aktif atau tidak ada koneksi).</td></tr>';
+    body.innerHTML = '<tr class="empty-row"><td colspan="6">Daftar belum bisa dimuat: Apps Script belum diperbarui untuk fitur usulan (atau tidak ada koneksi).</td></tr>';
     return;
   }
   renderUsulan();
@@ -5396,7 +5398,7 @@ function renderUsulan(){
       <td>${usEsc(r.jenis)}</td>
       <td>${usEsc(r.nmdesa)}<br><small>${usEsc(r.nmkec)}${r.nama_sls?' · '+usEsc(r.nama_sls):''}</small></td>
       <td>${r.nama_baru||r.kd_sls_baru?`<b>${usEsc(r.nama_baru)}</b>${r.kd_sls_baru?` <small>(kode ${usEsc(r.kd_sls_baru)}${r.kd_sub_baru?'-'+usEsc(r.kd_sub_baru):''})</small>`:''}<br>`:''}${r.ubah_batas?`<small>Batas berubah: <b>${usEsc(r.ubah_batas)}</b></small><br>`:''}${usEsc(r.keterangan)}${koor}${r.catatan_admin?`<br><small style="color:#1a5fb4">Catatan Admin: ${usEsc(r.catatan_admin)}</small>`:''}</td>
-      <td>${usEsc(r.pengusul)}${r.jabatan?`<br><small>${usEsc(r.jabatan)}</small>`:''}${isAdmin&&r.kontak?`<br><small>${usEsc(r.kontak)}</small>`:''}</td>
+      <td>${usEsc(r.pengusul)}${r.jabatan?`<br><small>${usEsc(r.jabatan)}</small>`:''}${r.kontak?`<br><small>HP: ${usEsc(r.kontak)}</small>`:''}</td>
       <td>${stat}</td></tr>`;
   }).join('') : '<tr class="empty-row"><td colspan="6">Belum ada usulan.</td></tr>';
 }
