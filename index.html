@@ -5539,7 +5539,7 @@ function renderUsulan(){
     const s = r.status || 'Baru';
     const kk = {Baru:'#b26a00',Diproses:'#1a5fb4',Diterima:'#0a7a3b',Ditolak:'#b3261e'}[s]||'#555';
     const stat = isAdmin
-      ? `<select data-id="${usEsc(r.id)}" class="us-st">${US_STATUS.map(x=>`<option ${x===s?'selected':''}>${x}</option>`).join('')}</select><br><button class="action-btn us-cat" data-id="${usEsc(r.id)}">📝 Catatan</button>`
+      ? `<select data-id="${usEsc(r.id)}" class="us-st">${US_STATUS.map(x=>`<option ${x===s?'selected':''}>${x}</option>`).join('')}</select><br><button class="action-btn us-cat" data-id="${usEsc(r.id)}">📝 Catatan</button> <button class="action-btn us-edit" data-id="${usEsc(r.id)}">✏️ Edit</button> <button class="action-btn us-del" data-id="${usEsc(r.id)}" style="color:#b3261e;">🗑 Hapus</button>`
       : `<b style="color:${kk}">${usEsc(s)}</b>`;
     const koor = r.koordinat ? ` · <a href="#" class="us-lihat" data-k="${usEsc(r.koordinat)}" data-n="${usEsc(r.nmdesa)}">🗺 Lihat di peta</a> · <a href="https://www.google.com/maps?q=${encodeURIComponent(r.koordinat.replace(/\s/g,''))}" target="_blank" rel="noopener">Google Maps</a>` : '';
     return `<tr><td style="white-space:nowrap">${usEsc(String(r.waktu||'').slice(0,16).replace('T',' '))}</td>
@@ -5569,6 +5569,38 @@ usEl('usBody').addEventListener('change', e=>{
   }
 });
 usEl('usBody').addEventListener('click', e=>{
+  const ed = e.target.closest && e.target.closest('.us-edit');
+  if(ed){
+    const row = usRows.find(r=>String(r.id)===ed.dataset.id); if(!row) return;
+    const F = [['jenis','Jenis usulan (mis. 1. Pemekaran SLS)'],['nmkec','Kecamatan'],['nmdesa','Desa/Kelurahan'],['nama_sls','Dusun/SLS terkait'],['kode_sls','Kode SLS terkait (kec-desa-sls-sub)'],
+      ['nama_baru','Nama SLS sesudah'],['kd_sls_baru','Kode SLS sesudah'],['kd_sub_baru','Kode Sub SLS sesudah'],['ubah_batas','Perubahan batas (Ya/Tidak)'],
+      ['koordinat','Titik lokasi (lat, lng)'],['keterangan','Uraian / keterangan'],['pengusul','Nama pengusul'],['jabatan','Jabatan / instansi'],['kontak','No. HP / kontak'],['catatan_admin','Catatan Admin']];
+    const init = {}; F.forEach(([k])=>{ init[k] = usEsc(row[k]); });
+    openModal('Edit usulan '+row.id, F.map(([k,l])=>({key:k,label:l})), init, async (res)=>{
+      try{
+        const r = await postApi({ sheet:'usulan', action:'usulan_edit', token:authToken, data:Object.assign({id:row.id}, res) });
+        if(!r || r.success!==true){ if(r && r.authError) forceLogout(); throw new Error((r&&r.error)||'Gagal'); }
+        showToast('Usulan diperbarui','success'); loadUsulan();
+      }catch(er){ showToast('Gagal menyimpan: '+er.message,'error'); }
+    }, (res)=>{
+      if(!/^([1-9]\.|Lainnya)/.test(res.jenis)) return 'Jenis harus diawali nomor 1–9 (mis. "1. Pemekaran SLS") atau "Lainnya".';
+      if(!res.nmdesa || !res.pengusul || !res.keterangan) return 'Desa, pengusul, dan uraian tidak boleh kosong.';
+      if(res.koordinat && !/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(res.koordinat)) return 'Format titik lokasi: lat, lng.';
+      if(res.ubah_batas && !/^(Ya|Tidak)$/.test(res.ubah_batas)) return 'Perubahan batas diisi Ya atau Tidak.';
+      return null;
+    });
+    return;
+  }
+  const dl = e.target.closest && e.target.closest('.us-del');
+  if(dl){
+    const row = usRows.find(r=>String(r.id)===dl.dataset.id); if(!row) return;
+    if(!confirm('Hapus usulan '+row.id+' ('+row.jenis+' — '+row.nmdesa+', oleh '+row.pengusul+')?\nTindakan ini tidak bisa dibatalkan.')) return;
+    postApi({ sheet:'usulan', action:'usulan_delete', token:authToken, data:{id:row.id} }).then(r=>{
+      if(!r || r.success!==true){ if(r && r.authError) forceLogout(); throw new Error((r&&r.error)||'Gagal'); }
+      showToast('Usulan dihapus','success'); loadUsulan();
+    }).catch(er=>showToast('Gagal menghapus: '+er.message,'error'));
+    return;
+  }
   const lk = e.target.closest && e.target.closest('.us-lihat');
   if(lk){
     e.preventDefault();
