@@ -132,6 +132,8 @@
 
   body:not(.role-admin) .admin-only{display:none !important;}
   body.role-umum .staff-only{display:none !important;}
+  .us-f{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--muted);}
+  .us-f input,.us-f select,.us-f textarea{padding:7px 9px;border:1px solid var(--line);border-radius:3px;font:inherit;font-size:13px;font-weight:400;color:inherit;background:#fff;}
   body.role-umum .coord-editor{display:none !important;}
   /* Arsip MFD 2025-2 = hanya lihat: sembunyikan tombol ubah koordinat, riwayat, QR di tiap baris */
   body.mfd-arsip .coord-editor, body.mfd-arsip td .staff-only{display:none !important;}
@@ -384,6 +386,7 @@
     <div class="tab-btn" data-tab="peta">Peta Sebaran</div>
     <div class="tab-btn" data-tab="rekap">Rekap per Kecamatan</div>
     <div class="tab-btn" data-tab="wilayah">Peta Wilayah Lengkap</div>
+    <div class="tab-btn" data-tab="usulan">📝 Usulan Perubahan</div>
     <div class="tab-btn staff-only" data-tab="riwayat">🕘 Riwayat Update</div>
   </div>
 
@@ -637,6 +640,69 @@
           <div id="petaStatisInline" style="display:none;width:100%;max-width:1400px;margin:0 auto;"></div>
         </a>
       </div>
+    </div>
+  </div>
+
+  <!-- PANEL: USULAN PERUBAHAN WILAYAH (terbuka untuk semua pengguna) -->
+  <div class="panel" id="panel-usulan">
+    <div class="chart-box" style="margin-bottom:14px;">
+      <h3 style="margin:0 0 4px;font-size:15px;">📝 Kirim Usulan Perubahan Wilayah</h3>
+      <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted);">Gunakan formulir ini bila di lapangan ada perubahan batas, perubahan nama SLS, pemekaran atau penggabungan SLS. Usulan masuk ke Google Sheets dan ditinjau Admin; data peta tidak langsung berubah.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
+        <label class="us-f">Jenis usulan *<select id="usJenis">
+          <option value="">— pilih —</option>
+          <option>1. Pemekaran SLS</option>
+          <option>2. Penggabungan SLS</option>
+          <option>3. Perubahan Jenis SLS</option>
+          <option>4. Perubahan Tingkatan / Nama SLS</option>
+          <option>5. Perubahan Kode SLS</option>
+          <option>6. Pemekaran Sub SLS</option>
+          <option>7. Penggabungan Sub SLS</option>
+          <option>8. Perubahan Kode Sub SLS</option>
+          <option>9. Perubahan Muatan Sub SLS</option>
+          <option>Lainnya</option>
+        </select></label>
+        <label class="us-f">Kecamatan *<select id="usKec"></select></label>
+        <label class="us-f">Desa/Kelurahan *<select id="usDesa"></select></label>
+        <label class="us-f">Dusun/SLS terkait<select id="usSls"></select></label>
+        <label class="us-f">Apakah ada perubahan batas SLS?<select id="usBatas"><option value="">— pilih —</option><option>Ya</option><option>Tidak</option></select></label>
+        <label class="us-f">Nama SLS lengkap SESUDAH perubahan<input type="text" id="usNamaBaru" placeholder="mis. Dusun Barani, Desa Malauwe"></label>
+        <label class="us-f">Kode SLS sesudah<input type="text" id="usKdSls" maxlength="4" placeholder="mis. 0005"></label>
+        <label class="us-f">Kode Sub SLS sesudah<input type="text" id="usKdSub" maxlength="2" placeholder="mis. 00"></label>
+        <label class="us-f">Titik lokasi (lat, lng)<span style="display:flex;gap:6px;"><input type="text" id="usKoord" placeholder="-3.4xxxx, 119.8xxxx" style="flex:1;min-width:0;"><button type="button" class="btn outline" id="usGpsBtn" style="padding:4px 8px;" title="Pakai lokasi saya sekarang">📍</button></span></label>
+      </div>
+      <details style="margin-top:10px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);">Data tambahan sesudah perubahan (opsional, sesuai Daftar PSLS)</summary>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px;">
+          <label class="us-f" style="grid-column:1/-1;">Muatan dominan<select id="usMuatan"><option value="">— pilih —</option><option value="1">1. Permukiman Biasa</option><option value="2">2. Permukiman Mewah / elite / real estate</option><option value="3">3. Permukiman Kumuh</option><option value="4">4. Apartemen / kondominium / flat</option><option value="5">5. Kos-kosan / kontrakan</option><option value="6">6. Pesantren / barak / asrama / sekolah</option><option value="8">8. Pusat perbelanjaan modern / mall / pertokoan / pasar</option><option value="9">9. Kawasan industri / sentra industri</option><option value="10">10. Hotel / tempat rekreasi</option><option value="11">11. Wilayah tidak berpenghuni (hutan/kebun, pulau kosong, danau/waduk/rawa, lahan kosong)</option><option value="12">12. Perkantoran</option><option value="13">13. Pelabuhan / Bandara / Terminal Bus / Stasiun</option></select></label>
+          <label class="us-f">Jumlah KK<input type="number" min="0" id="usKK"></label>
+          <label class="us-f">Jumlah BTT<input type="number" min="0" id="usBTT"></label>
+          <label class="us-f">Jumlah BBTT<input type="number" min="0" id="usBBTT"></label>
+          <label class="us-f">Jumlah BTT Kosong<input type="number" min="0" id="usBTTK"></label>
+          <label class="us-f">Jumlah BKU<input type="number" min="0" id="usBKU"></label>
+        </div></details>
+      <label class="us-f" style="margin-top:10px;">Uraian / keterangan *<textarea id="usKet" rows="4" placeholder="Jelaskan perubahan di lapangan: batas yang bergeser (patok/sungai/jalan), alasan, jumlah KK/bangunan, dll."></textarea></label>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:10px;">
+        <label class="us-f">Nama pengusul *<input type="text" id="usNama" placeholder="Nama lengkap"></label>
+        <label class="us-f">Jabatan / instansi<input type="text" id="usJabatan" placeholder="mis. Mitra PCL, Kepala Dusun, Staf Desa"></label>
+        <label class="us-f">No. HP / kontak<input type="text" id="usKontak" placeholder="untuk konfirmasi bila perlu"></label>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <button class="btn" id="usKirimBtn">Kirim Usulan</button>
+        <span id="usMsg" style="font-size:12.5px;"></span>
+      </div>
+    </div>
+    <div class="chart-box">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:15px;flex:1 1 auto;">Daftar Usulan <span id="usCount" style="font-weight:400;color:var(--muted);font-size:12.5px;"></span></h3>
+        <select id="usFStatus" style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;"><option value="">Semua status</option><option>Baru</option><option>Diproses</option><option>Diterima</option><option>Ditolak</option></select>
+        <input type="text" id="usFCari" placeholder="Cari desa / nama / uraian..." style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;">
+        <button class="btn outline" id="usRefreshBtn" style="padding:5px 9px;">↻ Muat ulang</button>
+        <button class="btn outline admin-only" id="usCsvBtn" style="padding:5px 9px;">Unduh CSV</button>
+      </div>
+      <div class="table-scroll"><table id="usTable">
+        <thead><tr><th>Waktu</th><th>Jenis</th><th>Wilayah</th><th>Usulan &amp; uraian</th><th>Pengusul</th><th>Status</th></tr></thead>
+        <tbody id="usBody"><tr class="empty-row"><td colspan="6">Buka tab ini untuk memuat daftar.</td></tr></tbody>
+      </table></div>
     </div>
   </div>
 
@@ -1308,6 +1374,7 @@ function switchTabUI(tabName){
     if(tabName==='peta' && mapPeta) mapPeta.resize();
   }, 60);
   if(tabName==='riwayat') loadRiwayat();
+  if(tabName==='usulan' && typeof loadUsulan==='function') loadUsulan();
 }
 document.querySelectorAll('.tab-btn').forEach(btn=>{
   btn.addEventListener('click', ()=>{
@@ -4068,6 +4135,7 @@ function rebuildFilterOptions(){
 
   const kecAll = uniqueSorted([...SLS_DATA.map(d=>d.nmkec), ...DESA_DATA.map(d=>d.nmkec)]);
   petaKecFilter.innerHTML = '<option value="">Semua Kecamatan</option>' + kecAll.map(v=>`<option value="${v}">${v}</option>`).join('');
+  if(typeof usFillKec==='function') try{ usFillKec(); }catch(e){}
 }
 
 async function fetchSheetRows(sheetName){
@@ -5227,6 +5295,144 @@ renderSls();
 renderDesa();
 renderPeta();
 // Placeholder belum diganti = anggap belum dikonfigurasi.
+/* ---------- USULAN PERUBAHAN WILAYAH ---------- */
+const US_STATUS = ['Baru','Diproses','Diterima','Ditolak'];
+let usRows = [];
+function usEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function usEl(id){ return document.getElementById(id); }
+
+function usFillKec(){
+  const kecs = uniqueSorted([...SLS_DATA.map(d=>d.nmkec), ...DESA_DATA.map(d=>d.nmkec)]);
+  const cur = usEl('usKec').value;
+  usEl('usKec').innerHTML = '<option value="">— pilih —</option>' + kecs.map(v=>`<option>${usEsc(v)}</option>`).join('');
+  if(kecs.includes(cur)) usEl('usKec').value = cur;
+  usFillDesa();
+}
+function usFillDesa(){
+  const kec = usEl('usKec').value;
+  const ds = uniqueSorted([...SLS_DATA, ...DESA_DATA].filter(d=>!kec || d.nmkec===kec).map(d=>d.nmdesa));
+  const cur = usEl('usDesa').value;
+  usEl('usDesa').innerHTML = '<option value="">— pilih —</option>' + ds.map(v=>`<option>${usEsc(v)}</option>`).join('');
+  if(ds.includes(cur)) usEl('usDesa').value = cur;
+  usFillSls();
+}
+function usFillSls(){
+  const kec = usEl('usKec').value, desa = usEl('usDesa').value;
+  const ss = SLS_DATA.filter(d=>(!kec||d.nmkec===kec) && (!desa||d.nmdesa===desa));
+  usEl('usSls').innerHTML = '<option value="">— (tidak spesifik) —</option>' + ss.map(d=>
+    `<option value="${usEsc(d.kdkec+'-'+d.kddesa+'-'+d.kdsls+'-'+d.kdsubsls)}">${usEsc(d.nmsls)} (${usEsc(d.kdsls+'-'+d.kdsubsls)})</option>`).join('');
+}
+usEl('usKec').addEventListener('change', usFillDesa);
+usEl('usDesa').addEventListener('change', usFillSls);
+try { usEl('usNama').value = localStorage.getItem('us_nama')||''; usEl('usJabatan').value = localStorage.getItem('us_jabatan')||''; usEl('usKontak').value = localStorage.getItem('us_kontak')||''; } catch(e){}
+
+usEl('usGpsBtn').addEventListener('click', ()=>{
+  if(!navigator.geolocation){ showToast('Perangkat tidak mendukung GPS.','error'); return; }
+  navigator.geolocation.getCurrentPosition(p=>{
+    usEl('usKoord').value = p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6);
+  }, ()=>showToast('Lokasi tidak bisa diambil. Izinkan akses lokasi atau isi manual.','error'), {enableHighAccuracy:true, timeout:15000});
+});
+
+function usMsg(t, ok){ const m=usEl('usMsg'); m.textContent=t; m.style.color = ok ? '#0a7a3b' : '#b3261e'; }
+
+usEl('usKirimBtn').addEventListener('click', async ()=>{
+  const d = {
+    jenis: usEl('usJenis').value, nmkec: usEl('usKec').value, nmdesa: usEl('usDesa').value,
+    kode_sls: usEl('usSls').value, nama_sls: usEl('usSls').selectedOptions[0] && usEl('usSls').value ? usEl('usSls').selectedOptions[0].textContent : '',
+    nama_baru: usEl('usNamaBaru').value.trim(), kd_sls_baru: usEl('usKdSls').value.trim(), kd_sub_baru: usEl('usKdSub').value.trim(), ubah_batas: usEl('usBatas').value, muatan: usEl('usMuatan').value, jml_kk: usEl('usKK').value, jml_btt: usEl('usBTT').value, jml_bbtt: usEl('usBBTT').value, jml_btt_kosong: usEl('usBTTK').value, jml_bku: usEl('usBKU').value, koordinat: usEl('usKoord').value.trim(),
+    keterangan: usEl('usKet').value.trim(), pengusul: usEl('usNama').value.trim(),
+    jabatan: usEl('usJabatan').value.trim(), kontak: usEl('usKontak').value.trim(),
+    mfd: mfdVersion
+  };
+  if(!d.jenis) return usMsg('Pilih jenis usulan.');
+  if(d.kd_sls_baru && !/^\d{1,4}$/.test(d.kd_sls_baru)) return usMsg('Kode SLS sesudah harus angka (maks. 4 digit).');
+  if(d.kd_sub_baru && !/^\d{1,2}$/.test(d.kd_sub_baru)) return usMsg('Kode Sub SLS sesudah harus angka (maks. 2 digit).');
+  if(!d.nmkec || !d.nmdesa) return usMsg('Pilih kecamatan dan desa.');
+  if(d.keterangan.length < 10) return usMsg('Uraian terlalu singkat (minimal 10 karakter).');
+  if(!d.pengusul) return usMsg('Nama pengusul wajib diisi.');
+  if(d.koordinat && !/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(d.koordinat)) return usMsg('Format titik lokasi: lat, lng (mis. -3.40, 119.85).');
+  if(!APPS_SCRIPT_URL) return usMsg('Belum tersambung ke Google Sheets (mode offline).');
+  const btn = usEl('usKirimBtn'); btn.disabled = true; usMsg('Mengirim...', true);
+  try {
+    const r = await postApi({ sheet:'usulan', action:'usulan_add', data:d });
+    if(r && r.success === false) throw new Error(r.error || 'Ditolak server');
+    try { localStorage.setItem('us_nama', d.pengusul); localStorage.setItem('us_jabatan', d.jabatan); localStorage.setItem('us_kontak', d.kontak); } catch(e){}
+    ['usJenis','usNamaBaru','usKdSls','usKdSub','usBatas','usMuatan','usKK','usBTT','usBBTT','usBTTK','usBKU','usKoord','usKet'].forEach(i=>usEl(i).value='');
+    usMsg('✓ Usulan terkirim. Terima kasih.', true);
+    showToast('Usulan terkirim','success');
+    loadUsulan();
+  } catch(err){
+    console.error(err);
+    usMsg('Gagal mengirim: ' + (err.message||'periksa koneksi') + '. Isian tidak dihapus, coba lagi.');
+  } finally { btn.disabled = false; }
+});
+
+async function loadUsulan(){
+  if(usEl('usKec').options.length<=1) usFillKec();
+  const body = usEl('usBody');
+  if(!APPS_SCRIPT_URL){ body.innerHTML = '<tr class="empty-row"><td colspan="6">Mode offline: daftar usulan tidak tersedia.</td></tr>'; return; }
+  try {
+    const r = await fetchSheetRows('usulan');
+    usRows = (Array.isArray(r) ? r : (r.rows||[])).slice().reverse();
+  } catch(e){
+    body.innerHTML = '<tr class="empty-row"><td colspan="6">Daftar belum bisa dimuat (tab "usulan" di Apps Script belum aktif atau tidak ada koneksi).</td></tr>';
+    return;
+  }
+  renderUsulan();
+}
+function renderUsulan(){
+  const st = usEl('usFStatus').value, q = usEl('usFCari').value.trim().toLowerCase();
+  const isAdmin = currentRole === 'admin';
+  const rows = usRows.filter(r=>(!st || (r.status||'Baru')===st) && (!q || JSON.stringify(r).toLowerCase().includes(q)));
+  usEl('usCount').textContent = `(${rows.length} dari ${usRows.length})`;
+  usEl('usBody').innerHTML = rows.length ? rows.map(r=>{
+    const s = r.status || 'Baru';
+    const kk = {Baru:'#b26a00',Diproses:'#1a5fb4',Diterima:'#0a7a3b',Ditolak:'#b3261e'}[s]||'#555';
+    const stat = isAdmin
+      ? `<select data-id="${usEsc(r.id)}" class="us-st">${US_STATUS.map(x=>`<option ${x===s?'selected':''}>${x}</option>`).join('')}</select><br><button class="action-btn us-cat" data-id="${usEsc(r.id)}">📝 Catatan</button>`
+      : `<b style="color:${kk}">${usEsc(s)}</b>`;
+    const koor = r.koordinat ? ` · <a href="https://www.google.com/maps?q=${encodeURIComponent(r.koordinat.replace(/\s/g,''))}" target="_blank" rel="noopener">📍 peta</a>` : '';
+    return `<tr><td style="white-space:nowrap">${usEsc(String(r.waktu||'').slice(0,16).replace('T',' '))}</td>
+      <td>${usEsc(r.jenis)}</td>
+      <td>${usEsc(r.nmdesa)}<br><small>${usEsc(r.nmkec)}${r.nama_sls?' · '+usEsc(r.nama_sls):''}</small></td>
+      <td>${r.nama_baru||r.kd_sls_baru?`<b>${usEsc(r.nama_baru)}</b>${r.kd_sls_baru?` <small>(kode ${usEsc(r.kd_sls_baru)}${r.kd_sub_baru?'-'+usEsc(r.kd_sub_baru):''})</small>`:''}<br>`:''}${r.ubah_batas?`<small>Batas berubah: <b>${usEsc(r.ubah_batas)}</b></small><br>`:''}${usEsc(r.keterangan)}${koor}${r.catatan_admin?`<br><small style="color:#1a5fb4">Catatan Admin: ${usEsc(r.catatan_admin)}</small>`:''}</td>
+      <td>${usEsc(r.pengusul)}${r.jabatan?`<br><small>${usEsc(r.jabatan)}</small>`:''}${isAdmin&&r.kontak?`<br><small>${usEsc(r.kontak)}</small>`:''}</td>
+      <td>${stat}</td></tr>`;
+  }).join('') : '<tr class="empty-row"><td colspan="6">Belum ada usulan.</td></tr>';
+}
+usEl('usFStatus').addEventListener('change', renderUsulan);
+usEl('usFCari').addEventListener('input', renderUsulan);
+usEl('usRefreshBtn').addEventListener('click', loadUsulan);
+async function usUpdate(id, status, catatan){
+  try {
+    const r = await postApi({ sheet:'usulan', action:'usulan_status', token:authToken,
+      data:{ id, status, catatan_admin:catatan, updated_by: currentUserName||'' } });
+    if(r && r.success === false){ if(r.authError) forceLogout(); throw new Error(r.error||'Gagal'); }
+    showToast('Status usulan diperbarui','success'); loadUsulan();
+  } catch(e){ showToast('Gagal memperbarui: '+e.message,'error'); loadUsulan(); }
+}
+usEl('usBody').addEventListener('change', e=>{
+  if(e.target.classList.contains('us-st')){
+    const row = usRows.find(r=>String(r.id)===e.target.dataset.id);
+    usUpdate(e.target.dataset.id, e.target.value, row ? (row.catatan_admin||'') : '');
+  }
+});
+usEl('usBody').addEventListener('click', e=>{
+  if(e.target.classList.contains('us-cat')){
+    const row = usRows.find(r=>String(r.id)===e.target.dataset.id); if(!row) return;
+    const c = prompt('Catatan Admin untuk usulan ini:', row.catatan_admin||'');
+    if(c!==null) usUpdate(row.id, row.status||'Baru', c.trim());
+  }
+});
+usEl('usCsvBtn').addEventListener('click', ()=>{
+  const cols = ['id','waktu','jenis','nmkec','nmdesa','nama_sls','kode_sls','nama_baru','kd_sls_baru','kd_sub_baru','ubah_batas','muatan','jml_kk','jml_btt','jml_bbtt','jml_btt_kosong','jml_bku','koordinat','keterangan','pengusul','jabatan','kontak','mfd','status','catatan_admin'];
+  const q = v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const csv = '﻿'+[cols.join(','), ...usRows.map(r=>cols.map(c=>q(r[c])).join(','))].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download = 'usulan_wilayah.csv'; a.click();
+});
+usFillKec();
+
 if(APPS_SCRIPT_URL === 'PASTE_URL_WEB_APP_ANDA_DI_SINI') APPS_SCRIPT_URL = '';
 if(APPS_SCRIPT_URL){ syncFromSheets(true); } else { setSyncStatus('offline','⚪ Mode offline (data bawaan file)'); }
 
