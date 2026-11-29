@@ -3049,7 +3049,9 @@ function addMarker(map, arr, lat, lng, color, radiusPx, label, sub, kind, rowId)
   arr.push(marker);
 }
 
+let keepMapViewOnRender = false; // true saat sinkron otomatis: jangan geser/zoom peta pengguna
 function fitToPoints(map, points){
+  if(keepMapViewOnRender) return;
   if(points.length === 0) return;
   const bounds = new maplibregl.LngLatBounds();
   points.forEach(p=>bounds.extend([p.lng, p.lat]));
@@ -4073,8 +4075,8 @@ function computeDataSignature(slsRows, desaRows){
   let h = 0;
   const feed = (s)=>{ for(let i=0;i<s.length;i++){ h = (h*31 + s.charCodeAt(i)) | 0; } };
   feed(slsRows.length + '|' + desaRows.length);
-  slsRows.forEach(r=> feed(`${r.id}:${r.lat}:${r.lng}:${r.status_verifikasi}:${r.nmsls}|`));
-  desaRows.forEach(r=> feed(`${r.iddesa}:${r.lat}:${r.lng}:${r.status_verifikasi}:${r.nmdesa}|`));
+  slsRows.forEach(r=> feed(`${r.id}:${r.lat}:${r.lng}:${r.status_verifikasi}:${r.nmsls}:${r.nmkec}:${r.nmdesa}:${r.kdkec}:${r.kddesa}:${r.kdsls}:${r.kdsubsls}|`));
+  desaRows.forEach(r=> feed(`${r.iddesa}:${r.lat}:${r.lng}:${r.status_verifikasi}:${r.nmdesa}:${r.nmkec}:${r.status_pem}:${r.klas}:${r.jml_sls}:${r.jml_subsls}:${r.jml_nonsls}:${r.jml_bs}|`));
   return h;
 }
 
@@ -4138,7 +4140,22 @@ async function syncFromSheets(silent, isBackgroundPoll){
     if(mfdIsArsip()) return; // pengguna pindah ke arsip 2025-2 saat sinkron berjalan: jangan timpa data arsip
     const newSignature = computeDataSignature(slsRows, desaRows);
     const dataChanged = lastDataSignature !== null && newSignature !== lastDataSignature;
+    const firstLoad = lastDataSignature === null;
     lastDataSignature = newSignature;
+    // Sinkron otomatis (60 dtk / 3 mnt / saat tab dibuka lagi) tanpa perubahan data: JANGAN timpa data dan
+    // JANGAN render ulang. Dulu setiap sinkron selalu merender ulang tabel dan menyetel ulang peta, sehingga
+    // tampilan pengguna (zoom/geser peta, posisi gulir, kartu yang terbuka) tiba-tiba hilang atau kembali.
+    if((silent || isBackgroundPoll) && !firstLoad && !dataChanged){
+      try { localStorage.setItem('lastSyncTimestamp', new Date().toISOString()); } catch(e){}
+      setSyncStatus('online', `🟢 Tersambung ke Google Sheets — data terbaru pukul ${new Date().toLocaleTimeString('id-ID')} (baru saja)`);
+      return;
+    }
+    // Ada perubahan nyata (atau sinkron manual): perbarui, tetapi pertahankan posisi gulir dan tampilan peta
+    // kalau ini sinkron otomatis.
+    const autoSync = (silent || isBackgroundPoll) && !firstLoad;
+    const savedScroll = autoSync ? [...document.querySelectorAll('.table-scroll')].map(el=>[el, el.scrollTop, el.scrollLeft]) : [];
+    const savedWinY = autoSync ? window.scrollY : 0;
+    if(autoSync) keepMapViewOnRender = true;
     SLS_DATA.length = 0;
     slsRows.forEach(r=>SLS_DATA.push({
       id:Number(r.id), nmsls:r.nmsls||'', nmkec:r.nmkec||'', kdkec:r.kdkec, nmdesa:r.nmdesa||'',
@@ -4155,6 +4172,8 @@ async function syncFromSheets(silent, isBackgroundPoll){
     rebuildFilterOptions();
     dupFlagsDirty = true;
     renderStats(); renderSls(); renderDesa(); renderPeta();
+    keepMapViewOnRender = false;
+    if(autoSync){ savedScroll.forEach(([el,t,l])=>{ el.scrollTop=t; el.scrollLeft=l; }); window.scrollTo(0, savedWinY); }
     // Perbarui lapisan "Titik Desa/Kelurahan" (kalau sudah pernah dipasang di salah satu peta) supaya
     // tetap mengikuti data Desa terbaru setelah sinkron.
     [mapSls, mapDesa, mapPeta].forEach(m=>{ if(m && m.getSource && m.getSource('desa-points')) ensureDesaPointLayer(m); });
@@ -4167,6 +4186,7 @@ async function syncFromSheets(silent, isBackgroundPoll){
       showToast('🟢 Data berhasil disinkron dari Google Sheets', 'success');
     }
   } catch(err){
+    keepMapViewOnRender = false;
     console.error(err);
     setSyncStatus('error', '🔴 Gagal menyinkronkan. Periksa URL Apps Script / izin akses, lalu coba lagi.');
     if(firstSyncDone) showToast('🔴 Gagal menyinkronkan data. Periksa koneksi lalu coba lagi.', 'error');
