@@ -1572,7 +1572,7 @@ const MAP_STYLE = 'https://tiles.openfreemap.org/styles/bright';
    tidak pernah membongkar ulang peta, sehingga semua lapisan kustom (batas wilayah, klaster, dll.)
    TIDAK PERNAH hilang/perlu dipasang ulang, dan beralih mode jadi instan tanpa flicker. */
 // Prefix/nama layer kustom milik kita sendiri — TIDAK boleh ikut disembunyikan saat toggle Default/Satelit.
-const CUSTOM_LAYER_PREFIXES = ['esri-satellite', 'sls-boundaries', 'peta-sls', 'peta-desa', 'cluster', 'jalan-peta', 'kantor-', 'usulan-'];
+const CUSTOM_LAYER_PREFIXES = ['esri-satellite', 'sls-boundaries', 'peta-sls', 'peta-desa', 'cluster', 'jalan-peta', 'kantor-', 'usulan-', 'bd-'];
 function isCustomLayerId(id){
   return CUSTOM_LAYER_PREFIXES.some(p => id === p || id.indexOf(p) === 0);
 }
@@ -5641,8 +5641,8 @@ function ensureUsulanLayer(map){
         .setHTML('<b>'+usEsc(p.jenis)+'</b><br>'+usEsc(p.nmdesa)+' · <b>'+usEsc(p.status)+'</b>'+(p.nama_baru?'<br>Usulan: '+usEsc(p.nama_baru):'')+'<br><span style="font-size:12px;color:#555;">'+usEsc(p.ket)+'<br>Pengusul: '+usEsc(p.pengusul)+' ('+usEsc(p.id)+')</span>').addTo(map);
     });
     map.addSource('usulan-batas', {type:'geojson', data:usGeoBatas()});
-    map.addLayer({ id:'usulan-batas-fill', type:'fill', source:'usulan-batas', filter:['==',['geometry-type'],'Polygon'], layout:{visibility:'none'}, paint:{'fill-color':'#d6336c','fill-opacity':0.15} });
-    map.addLayer({ id:'usulan-batas-line', type:'line', source:'usulan-batas', layout:{visibility:'none'}, paint:{'line-color':'#d6336c','line-width':3,'line-dasharray':[2,1.2]} });
+    map.addLayer({ id:'usulan-batas-fill', type:'fill', source:'usulan-batas', filter:['==',['geometry-type'],'Polygon'], layout:{visibility:'none'}, paint:{'fill-color':['match',['get','status'],'Baru','#f59e0b','Diproses','#2563eb','Diterima','#16a34a','Ditolak','#9ca3af','#f59e0b'],'fill-opacity':0.2} });
+    map.addLayer({ id:'usulan-batas-line', type:'line', source:'usulan-batas', layout:{visibility:'none'}, paint:{'line-color':['match',['get','status'],'Baru','#f59e0b','Diproses','#2563eb','Diterima','#16a34a','Ditolak','#9ca3af','#f59e0b'],'line-width':3,'line-dasharray':[2,1.2]} });
     map.on('mouseenter','usulan-peta-circle',()=>{ map.getCanvas().style.cursor='pointer'; });
     map.on('mouseleave','usulan-peta-circle',()=>{ map.getCanvas().style.cursor=''; });
   }
@@ -6003,7 +6003,8 @@ function bdEnsureLayers(){
   if(!bdMap.getSource('bd-ref')){
     const feats = (typeof slsBoundaryData!=='undefined' && slsBoundaryData && slsBoundaryData.features) ? slsBoundaryData : {type:'FeatureCollection',features:[]};
     bdMap.addSource('bd-ref',{type:'geojson',data:feats});
-    bdMap.addLayer({id:'bd-ref-line',type:'line',source:'bd-ref',paint:{'line-color':'#8a97a6','line-width':1.2}});
+    bdMap.addLayer({id:'bd-ref-halo',type:'line',source:'bd-ref',paint:{'line-color':'#0b1d2e','line-opacity':0.55,'line-width':3}});
+    bdMap.addLayer({id:'bd-ref-line',type:'line',source:'bd-ref',paint:{'line-color':'#ffffff','line-width':1.3}});
   }
   if(!bdMap.getSource('bd-draw')){
     bdMap.addSource('bd-draw',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
