@@ -133,6 +133,12 @@
   body:not(.role-admin) .admin-only{display:none !important;}
   body.role-umum .staff-only{display:none !important;}
   #usTable thead th{position:sticky;top:0;z-index:2;}
+  #pgTable thead th{position:sticky;top:0;z-index:2;}
+  .pg-bar{height:10px;background:#e6ecf2;border-radius:6px;overflow:hidden;min-width:90px;flex:1;}
+  .pg-bar>i{display:block;height:100%;background:linear-gradient(90deg,#2a9d8f,#1b7f73);}
+  .pg-st{padding:4px 6px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;font-weight:600;}
+  .pg-st.Selesai{background:#e5f4e4;color:#0a7a3b;}.pg-st.Sedang{background:#e7f1fb;color:#1a5fb4;}.pg-st.Belum{background:#fff;color:#8a5a00;}
+  #pgRekapBody tr.klik{cursor:pointer;}#pgRekapBody tr.klik:hover{background:#eef6f5;}
   #usTable td{vertical-align:top;word-break:break-word;}
   .us-f{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--muted);}
   .us-f input,.us-f select,.us-f textarea{padding:7px 9px;border:1px solid var(--line);border-radius:3px;font:inherit;font-size:13px;font-weight:400;color:inherit;background:#fff;}
@@ -389,6 +395,7 @@
     <div class="tab-btn" data-tab="rekap">Rekap per Kecamatan</div>
     <div class="tab-btn" data-tab="wilayah">Peta Wilayah Lengkap</div>
     <div class="tab-btn" data-tab="usulan">📝 Usulan Perubahan<span class="tab-badge admin-only" id="tabBadgeUsulan" style="display:none;"></span></div>
+    <div class="tab-btn staff-only" data-tab="progres">📋 Progres Kegiatan</div>
     <div class="tab-btn staff-only" data-tab="riwayat">🕘 Riwayat Update</div>
   </div>
 
@@ -672,6 +679,9 @@
         <label class="us-f">Kode SLS sesudah<input type="text" id="usKdSls" maxlength="4" placeholder="mis. 0005"></label>
         <label class="us-f">Kode Sub SLS sesudah<input type="text" id="usKdSub" maxlength="2" placeholder="mis. 00"></label>
         <label class="us-f">Nama Ketua SLS (terkecil)<input type="text" id="usKetua" placeholder="opsional"></label>
+        <label class="us-f">Kegiatan terkait<input type="text" id="usKegiatan" list="usKegiatanList" placeholder="mis. Pemutakhiran MFD, Susenas"></label>
+        <datalist id="usKegiatanList"><option value="Pemutakhiran MFD"><option value="Sensus Penduduk"><option value="Sakernas"><option value="Susenas"><option value="Sensus Ekonomi"><option value="Lainnya"></datalist>
+        <label class="us-f">Tautan dokumen<input type="url" id="usTautan" placeholder="https:// (opsional)"></label>
         <label class="us-f">Titik lokasi (lat, lng)<span style="display:flex;gap:6px;"><input type="text" id="usKoord" placeholder="-3.4xxxx, 119.8xxxx" style="flex:1;min-width:0;"><button type="button" class="btn outline" id="usGpsBtn" style="padding:4px 8px;" title="Pakai lokasi saya sekarang">📍</button></span></label>
       </div>
       <details style="margin-top:10px;"><summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);">Data tambahan sesudah perubahan (opsional, sesuai Daftar PSLS)</summary>
@@ -683,6 +693,20 @@
           <label class="us-f">Jumlah BTT Kosong<input type="number" min="0" id="usBTTK"></label>
           <label class="us-f">Jumlah BKU<input type="number" min="0" id="usBKU"></label>
         </div></details>
+      <div class="us-f" style="margin-top:10px;">Foto lampiran (opsional, maks. 3) — patok, sketsa batas, kondisi lapangan
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <label class="btn outline" style="cursor:pointer;font-weight:600;">📷 Ambil / pilih foto<input type="file" id="usFotoInput" accept="image/*" multiple style="display:none;"></label>
+          <span id="usFotoInfo" style="font-size:12px;font-weight:400;color:var(--muted);">Foto diperkecil otomatis dan hanya bisa dilihat Admin.</span>
+        </div>
+        <div id="usFotoThumbs" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;"></div>
+      </div>
+      <div class="us-f" style="margin-top:10px;">Gambar batas (opsional) — untuk survei tanpa peta
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="btn outline" id="usBatasBtn">✏️ Gambar / rekam batas</button>
+          <button type="button" class="btn outline" id="usBatasHapus" style="display:none;">Hapus gambar</button>
+          <span id="usBatasInfo" style="font-size:12.5px;font-weight:400;color:var(--muted);"></span>
+        </div>
+      </div>
       <label class="us-f" style="margin-top:10px;">Uraian / keterangan *<textarea id="usKet" rows="4" placeholder="Jelaskan perubahan di lapangan: batas yang bergeser (patok/sungai/jalan), alasan, jumlah KK/bangunan, dll."></textarea></label>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:10px;">
         <label class="us-f">Nama pengusul *<input type="text" id="usNama" placeholder="Nama lengkap"></label>
@@ -694,6 +718,7 @@
       <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
         <button class="btn" id="usKirimBtn">Kirim Usulan</button>
         <span id="usMsg" style="font-size:12.5px;"></span>
+        <span id="usAntrianInfo" style="font-size:12.5px;color:#8a5a00;"></span>
       </div>
     </div>
     <div class="stats-row" id="usStats" style="margin-bottom:14px;"></div>
@@ -703,13 +728,58 @@
         <select id="usFStatus" style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;"><option value="">Semua status</option><option>Baru</option><option>Diproses</option><option>Diterima</option><option>Ditolak</option></select>
         <input type="text" id="usFCari" placeholder="Cari desa / nama / uraian..." style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;">
         <button class="btn outline" id="usRefreshBtn" style="padding:5px 9px;">↻ Muat ulang</button>
+        <select id="usFKegiatan" style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;"><option value="">Semua kegiatan</option></select>
+        <select id="usFPeriode" style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;"><option value="">Semua periode MFD</option></select>
         <label style="font-size:12.5px;display:flex;align-items:center;gap:4px;"><input type="checkbox" id="usFSaya"> Usulan saya</label>
         <button class="btn outline admin-only" id="usCsvBtn" style="padding:5px 9px;">Unduh CSV</button>
+        <button class="btn outline admin-only" id="usGeoBtn" style="padding:5px 9px;" title="Unduh semua gambar batas usulan sebagai GeoJSON untuk QGIS">⬇ GeoJSON batas</button>
         <button class="btn admin-only" id="usPslsBtn" style="padding:5px 9px;" title="Unduh usulan berstatus Diterima dalam format kolom Daftar PSLS BPS">⬇ Ekspor Daftar PSLS (Diterima)</button>
       </div>
       <div class="table-scroll" style="max-height:480px;overflow:auto;"><table id="usTable">
         <thead><tr><th>Waktu</th><th>Jenis</th><th>Wilayah</th><th>Usulan &amp; uraian</th><th>Pengusul</th><th>Status</th></tr></thead>
         <tbody id="usBody"><tr class="empty-row"><td colspan="6">Buka tab ini untuk memuat daftar.</td></tr></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- PANEL: PROGRES KEGIATAN PER SLS (khusus staf) -->
+  <div class="panel staff-only" id="panel-progres">
+    <div class="chart-box" style="margin-bottom:14px;">
+      <h3 style="margin:0 0 4px;font-size:15px;">📋 Progres Kegiatan per Dusun/SLS</h3>
+      <p style="margin:0 0 10px;font-size:12.5px;color:var(--muted);">Catat status pekerjaan tiap Dusun/SLS untuk satu kegiatan (belum, sedang, atau selesai). Rekap persen per kecamatan dan desa dihitung otomatis. Hanya terlihat oleh yang sudah login.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <select id="pgKegiatan" style="padding:7px 9px;border:2px solid var(--moss-dark);border-radius:4px;font-weight:600;min-width:200px;"></select>
+        <button class="btn outline admin-only" id="pgKegBaru" style="padding:5px 9px;">+ Kegiatan baru</button>
+        <button class="btn outline" id="pgRefresh" style="padding:5px 9px;">↻ Muat ulang</button>
+        <button class="btn outline" id="pgCsv" style="padding:5px 9px;">Unduh CSV</button>
+        <span id="pgMsg" style="font-size:12.5px;"></span>
+      </div>
+    </div>
+    <div class="stats-row" id="pgStats" style="margin-bottom:14px;"></div>
+    <div class="chart-box" style="margin-bottom:14px;">
+      <h3 style="margin:0 0 8px;font-size:14px;" id="pgRekapJudul">Rekap per kecamatan</h3>
+      <div class="table-scroll"><table id="pgRekapTable"><thead><tr><th>Wilayah</th><th>SLS</th><th>Selesai</th><th>Sedang</th><th>Belum</th><th style="min-width:170px;">Persen selesai</th></tr></thead><tbody id="pgRekapBody"></tbody><tfoot id="pgRekapFoot"></tfoot></table></div>
+    </div>
+    <div class="chart-box">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:14px;flex:1 1 auto;">Daftar Dusun/SLS <span id="pgCount" style="font-weight:400;color:var(--muted);font-size:12.5px;"></span></h3>
+        <select id="pgKec" style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;"></select>
+        <select id="pgDesa" style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;"></select>
+        <select id="pgStatus" style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;"><option value="">Semua status</option><option>Belum</option><option>Sedang</option><option>Selesai</option></select>
+        <input type="text" id="pgCari" placeholder="Cari dusun / petugas..." style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;">
+      </div>
+      <div id="pgBulk" style="display:none;gap:8px;flex-wrap:wrap;align-items:center;padding:9px 10px;background:#fff7e0;border:1px solid #f0cd7c;border-radius:5px;margin-bottom:8px;">
+        <b id="pgBulkN"></b>
+        <select id="pgBulkStatus" style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;"><option>Belum</option><option>Sedang</option><option selected>Selesai</option></select>
+        <input type="text" id="pgBulkPetugas" placeholder="Petugas (opsional)" style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;width:150px;">
+        <input type="date" id="pgBulkTgl" style="padding:5px 8px;border:1px solid var(--line);border-radius:3px;">
+        <input type="text" id="pgBulkCat" placeholder="Catatan (opsional)" style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;width:170px;">
+        <button class="btn" id="pgBulkApply" style="padding:6px 12px;">Terapkan ke terpilih</button>
+        <button class="btn outline" id="pgBulkClear" style="padding:6px 10px;">Batal pilih</button>
+      </div>
+      <div class="table-scroll" style="max-height:520px;overflow:auto;"><table id="pgTable">
+        <thead><tr><th style="width:30px;"><input type="checkbox" id="pgPilihSemua" title="Pilih semua hasil filter"></th><th>Kecamatan</th><th>Desa</th><th>Dusun/SLS</th><th>Status</th><th>Petugas</th><th>Tanggal</th><th>Catatan</th></tr></thead>
+        <tbody id="pgBody"></tbody>
       </table></div>
     </div>
   </div>
@@ -913,7 +983,17 @@
         <li>Jawab pertanyaan pengaman (penjumlahan), lalu tekan <b>Kirim Usulan</b>. Anda mendapat <b>nomor usulan</b>. Centang <b>Usulan saya</b> di daftar untuk melihat status usulan Anda: Baru, Diproses, Diterima, atau Ditolak, beserta catatan Admin.</li>
         <li>Nomor HP hanya terlihat 4 digit terakhir bagi pengunjung biasa. Usulan tidak langsung mengubah data atau peta; Admin yang meninjau.</li>
         <li><b>Admin</b>: ubah status dan catatan di kolom Status, <b>✏️ Edit</b> atau <b>🗑 Hapus</b> usulan, dan untuk usulan berstatus Diterima tekan <b>⚙ Terapkan ke data</b> (membuka formulir SLS yang sudah terisi untuk ditinjau). Tombol <b>Ekspor Daftar PSLS (Diterima)</b> menghasilkan Excel format formulir BPS, A4 landscape, satu lembar per desa. Pilihan lapisan <b>Usulan perubahan</b> di peta menampilkan titik usulan berwarna menurut status.</li>
+        <li><b>Foto lampiran:</b> tekan <b>📷 Ambil / pilih foto</b> (maksimal 3) untuk memotret patok, sketsa batas, atau kondisi lapangan. Foto diperkecil otomatis, disimpan di Google Drive, dan <b>hanya Admin yang bisa melihatnya</b> (lewat tautan 📷 pada usulan).</li>
+        <li>Kalau tidak ada sinyal saat menekan Kirim, usulan <b>disimpan di HP</b> dan dikirim otomatis begitu internet kembali (muncul tulisan ⏳ di bawah tombol Kirim). Isian <b>Kegiatan terkait</b> dan <b>Tautan foto/dokumen</b> membantu Admin; filter Kegiatan dan Periode MFD memisahkan usulan antar kegiatan dan semester.</li>
+        <li><b>Survei tanpa peta:</b> tekan <b>✏️ Gambar / rekam batas</b> pada formulir. Pilih <b>🥾 Rekam GPS</b> lalu berjalan menyusuri batas (biarkan layar menyala), atau <b>👆 Ketuk di peta</b> untuk menandai titik sudut. Garis abu-abu adalah batas resmi sebagai acuan. Pilih bentuk garis atau poligon, lalu <b>Pakai gambar ini</b> dan kirim usulan. Admin dapat melihatnya di peta dan mengunduh semuanya sebagai GeoJSON.</li>
         <li>Pada pencarian SLS, mengetik nama lama seperti <i>Botto Kuang</i> atau <i>Pedunian</i> menampilkan dusun tujuan penggabungannya. Tanda <b>⚠ Titik di luar batas</b> berarti koordinat berada di luar poligon SLS-nya.</li>
+      </ul>
+      <h4>📋 Progres Kegiatan (login petugas atau Admin)</h4>
+      <ul>
+        <li>Buka tab <b>📋 Progres Kegiatan</b>, pilih kegiatan, lalu ubah status tiap Dusun/SLS (Belum, Sedang, Selesai) langsung di kolom Status. Tanggal dan nama petugas terisi otomatis.</li>
+        <li>Untuk banyak SLS sekaligus: centang barisnya (atau kotak di judul kolom untuk semua hasil filter), isi status, petugas, dan tanggal pada kotak kuning, lalu <b>Terapkan ke terpilih</b>.</li>
+        <li>Rekap persen selesai per kecamatan tampil di atas. Klik satu kecamatan untuk melihat rekap per desa dan daftar SLS-nya. <b>Unduh CSV</b> mengekspor daftar yang sedang tampil.</li>
+        <li>Admin membuat kegiatan baru dengan <b>+ Kegiatan baru</b>. Setiap perubahan tercatat di Riwayat Update.</li>
       </ul>
       <h4>📱 Pasang di HP</h4>
       <ul><li>Buka lewat browser, lalu pilih <b>Tambahkan ke layar utama</b> agar bisa dibuka seperti aplikasi.</li></ul>
@@ -955,6 +1035,29 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="fotoModal" style="display:none;">
+  <div class="modal-box" style="max-width:760px;">
+    <h3 id="fotoModalTitle">Foto usulan</h3>
+    <div id="fotoModalBody" style="display:flex;flex-direction:column;gap:10px;max-height:70vh;overflow:auto;"></div>
+    <div class="modal-actions"><button class="btn" id="fotoModalClose">Tutup</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="bdModal" style="display:none;">
+  <div class="modal-box" style="max-width:720px;">
+    <h3>✏️ Gambar batas wilayah</h3>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">Pilih <b>Rekam GPS</b> lalu berjalan menyusuri batas, atau <b>Ketuk di peta</b> untuk menandai titik sudut batas. Garis abu-abu adalah batas resmi sebagai acuan.</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+      <button type="button" class="btn outline" id="bdModeTap">👆 Ketuk di peta</button>
+      <button type="button" class="btn outline" id="bdModeGps">🥾 Rekam GPS</button>
+      <select id="bdShape" style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;"><option value="garis">Bentuk: garis batas</option><option value="poligon">Bentuk: poligon wilayah</option></select>
+      <button type="button" class="btn outline" id="bdUndo">↶ Urungkan titik</button>
+      <button type="button" class="btn outline" id="bdClear">Hapus semua</button>
+    </div>
+    <div id="bdMap" style="height:340px;border-radius:6px;overflow:hidden;border:1px solid var(--line);"></div>
+    <div id="bdStatus" style="font-size:12.5px;margin:8px 0;min-height:18px;"></div>
+    <div class="modal-actions"><button class="btn outline" id="bdCancel">Batal</button><button class="btn" id="bdSave">Pakai gambar ini</button></div>
+  </div>
+</div>
 <div class="modal-overlay coord-editor" id="coordModal" style="display:none;">
   <div class="modal-box" style="max-width:560px;">
     <h3 id="coordModalTitle">Update Koordinat</h3>
@@ -1392,6 +1495,7 @@ function switchTabUI(tabName){
   }, 60);
   if(tabName==='riwayat') loadRiwayat();
   if(tabName==='usulan' && typeof loadUsulan==='function') loadUsulan();
+  if(tabName==='progres' && typeof loadProgres==='function') loadProgres();
 }
 document.querySelectorAll('.tab-btn').forEach(btn=>{
   btn.addEventListener('click', ()=>{
@@ -2855,7 +2959,7 @@ function addExtraLayerToggles(map, containerId, section){
     {key:'jalan',  label:'Jalan (kabupaten, kecamatan, desa)', color:'#e4572e', layers:['jalan-peta-line']},
     {key:'kdesa',  label:'Kantor Desa/Kelurahan', color:'#d62828', layers:['kantor-desa-circle','kantor-desa-label']},
     {key:'kkec',   label:'Kantor Kecamatan', color:'#0b3d91', layers:['kantor-kec-circle','kantor-kec-label']},
-    {key:'usulan', label:'Usulan perubahan (🟠 baru · 🔵 diproses · 🟢 diterima)', color:'#f59e0b', layers:['usulan-peta-circle']}
+    {key:'usulan', label:'Usulan perubahan (🟠 baru · 🔵 diproses · 🟢 diterima)', color:'#f59e0b', layers:['usulan-peta-circle','usulan-batas-fill','usulan-batas-line']}
   ];
   groups.forEach(g=>{ extraVisible[containerId+'|'+g.key] = false; });
   function applyVisibility(){
@@ -5416,13 +5520,15 @@ usEl('usKirimBtn').addEventListener('click', async ()=>{
     nama_baru: usEl('usNamaBaru').value.trim(), kd_sls_baru: usEl('usKdSls').value.trim(), ketua_sls: usEl('usKetua').value.trim(), kd_sub_baru: usEl('usKdSub').value.trim(), ubah_batas: usEl('usBatas').value, muatan: usEl('usMuatan').value, jml_kk: usEl('usKK').value, jml_btt: usEl('usBTT').value, jml_bbtt: usEl('usBBTT').value, jml_btt_kosong: usEl('usBTTK').value, jml_bku: usEl('usBKU').value, koordinat: usEl('usKoord').value.trim(),
     keterangan: usEl('usKet').value.trim(), pengusul: usEl('usNama').value.trim(),
     jabatan: usEl('usJabatan').value.trim(), kontak: usEl('usKontak').value.trim(),
-    mfd: mfdVersion, hp: usEl('usHp').value, device: (typeof ensureDeviceId==='function'?ensureDeviceId():'')
+    foto_data: usFotos.slice(), kegiatan: usEl('usKegiatan').value.trim(), tautan: usEl('usTautan').value.trim(), cid: 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),
+    geometri: usGeom ? JSON.stringify(usGeom) : '', mfd: mfdVersion, hp: usEl('usHp').value, device: (typeof ensureDeviceId==='function'?ensureDeviceId():'')
   };
   if(parseInt(usEl('usJawab').value,10) !== usSoalA+usSoalB) return usMsg('Jawaban pertanyaan pengaman salah.');
   if(!d.jenis) return usMsg('Pilih jenis usulan.');
   if(d.kd_sls_baru && !/^\d{1,4}$/.test(d.kd_sls_baru)) return usMsg('Kode SLS sesudah harus angka (maks. 4 digit).');
   if(d.kd_sub_baru && !/^\d{1,2}$/.test(d.kd_sub_baru)) return usMsg('Kode Sub SLS sesudah harus angka (maks. 2 digit).');
   if(!d.nmkec || !d.nmdesa) return usMsg('Pilih kecamatan dan desa.');
+  if(d.tautan && !/^https?:\/\//i.test(d.tautan)) return usMsg('Tautan harus diawali http:// atau https://.');
   if(d.keterangan.length < 10) return usMsg('Uraian terlalu singkat (minimal 10 karakter).');
   if(!d.pengusul) return usMsg('Nama pengusul wajib diisi.');
   if(d.koordinat && !/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(d.koordinat)) return usMsg('Format titik lokasi: lat, lng (mis. -3.40, 119.85).');
@@ -5445,18 +5551,59 @@ usEl('usKirimBtn').addEventListener('click', async ()=>{
   try {
     const r = await postApi({ sheet:'usulan', action:'usulan_add', data:d });
     if(!r || r.success !== true) throw new Error((r && r.error) ? 'server: '+r.error+' (pastikan kode Apps Script usulan sudah dipasang & di-deploy versi baru)' : 'respons server tidak dikenali (Apps Script belum diperbarui)');
-    try { localStorage.setItem('us_nama', d.pengusul); localStorage.setItem('us_jabatan', d.jabatan); localStorage.setItem('us_kontak', d.kontak); } catch(e){}
-    ['usJenis','usNamaBaru','usKetua','usKdSls','usKdSub','usBatas','usMuatan','usKK','usBTT','usBBTT','usBTTK','usBKU','usKoord','usKet'].forEach(i=>usEl(i).value='');
-    usSoalBaru();
+    usSetelahKirim(d);
     if(r.id && r.id!=='ok') usSimpanMine(r.id);
     usMsg('✓ Usulan terkirim. Nomor usulan Anda: '+(r.id||'-')+' (simpan untuk melacak; centang "Usulan saya" di daftar).', true);
     showToast('Usulan terkirim','success');
     loadUsulan();
   } catch(err){
     console.error(err);
-    usMsg('Gagal mengirim: ' + (err.message||'periksa koneksi') + '. Isian tidak dihapus, coba lagi.');
+    if(usGagalJaringan(err)){
+      // Tidak ada sinyal: simpan di HP dan kirim otomatis nanti. Server tidak menjawab, jadi tidak ada usulan ganda (cid mencegahnya).
+      const q = usAntrian(); q.push({d, t:Date.now()});
+      if(!usSimpanAntrian(q)){ q.pop(); usMsg('Tidak ada koneksi dan memori HP tidak cukup untuk menyimpan usulan (terlalu banyak foto). Hapus sebagian foto atau coba lagi saat ada sinyal. Isian tidak dihapus.'); return; }
+      usSetelahKirim(d);
+      usMsg('📴 Tidak ada koneksi. Usulan DISIMPAN di HP ini dan akan dikirim otomatis saat sinyal kembali (jangan hapus data situs).', true);
+    } else {
+      usMsg('Gagal mengirim: ' + (err.message||'periksa koneksi') + '. Isian tidak dihapus, coba lagi.');
+    }
   } finally { btn.disabled = false; }
 });
+
+/* Antrian kirim otomatis (usulan yang dibuat saat tidak ada sinyal) */
+var usSedangKirimAntrian = false;
+function usGagalJaringan(err){ return !navigator.onLine || (err && (err.name==='TypeError' || /Failed to fetch|NetworkError|Load failed/i.test(err.message||''))); }
+function usAntrian(){ try{ return JSON.parse(localStorage.getItem('us_antrian')||'[]'); }catch(e){ return []; } }
+function usSimpanAntrian(a){ let ok=true; try{ localStorage.setItem('us_antrian', JSON.stringify(a)); }catch(e){ ok=false; } usTampilAntrian(); return ok; }
+function usTampilAntrian(){
+  const n = usAntrian().length, el = usEl('usAntrianInfo'); if(!el) return;
+  el.innerHTML = n ? '⏳ '+n+' usulan menunggu dikirim. <a href="#" id="usKirimAntrianLink">Kirim sekarang</a>' : '';
+  const l = usEl('usKirimAntrianLink'); if(l) l.addEventListener('click', e=>{ e.preventDefault(); usKirimAntrian(true); });
+}
+async function usKirimAntrian(manual){
+  if(usSedangKirimAntrian || !APPS_SCRIPT_URL) return;
+  let q = usAntrian(); if(!q.length) return;
+  if(!navigator.onLine){ if(manual) showToast('Masih belum ada koneksi internet.','error'); return; }
+  usSedangKirimAntrian = true;
+  try{
+    for(const item of q.slice()){
+      try{
+        const r = await postApi({ sheet:'usulan', action:'usulan_add', data:item.d });
+        if(r && r.success===true){ if(r.id && r.id!=='ok') usSimpanMine(r.id); q = q.filter(x=>x!==item && x.d.cid!==item.d.cid); usSimpanAntrian(q); showToast('Usulan tertunda terkirim ('+(r.id||'')+')','success'); }
+        else { q = q.filter(x=>x.d.cid!==item.d.cid); usSimpanAntrian(q); showToast('Usulan tertunda ditolak server: '+((r&&r.error)||'tidak dikenal'),'error'); }
+      }catch(err){ if(usGagalJaringan(err)) break; }
+    }
+    loadUsulan();
+  } finally { usSedangKirimAntrian = false; }
+}
+function usSetelahKirim(d){
+  try { localStorage.setItem('us_nama', d.pengusul); localStorage.setItem('us_jabatan', d.jabatan); localStorage.setItem('us_kontak', d.kontak); } catch(e){}
+  ['usJenis','usNamaBaru','usKetua','usKegiatan','usTautan','usKdSls','usKdSub','usBatas','usMuatan','usKK','usBTT','usBBTT','usBTTK','usBKU','usKoord','usKet'].forEach(i=>usEl(i).value='');
+  usSoalBaru(); usSetGeom(null); usFotos = []; usRenderFoto(); try{ localStorage.removeItem('us_batas_draft'); }catch(e){}
+}
+window.addEventListener('online', ()=>usKirimAntrian());
+setTimeout(()=>{ usTampilAntrian(); usKirimAntrian(); }, 3000);
+setInterval(()=>usKirimAntrian(), 60000);
 
 function usMine(){ try{ return JSON.parse(localStorage.getItem('us_mine')||'[]'); }catch(e){ return []; } }
 function usSimpanMine(id){ try{ const a=usMine(); a.unshift(String(id)); localStorage.setItem('us_mine', JSON.stringify(a.slice(0,50))); }catch(e){} }
@@ -5493,12 +5640,15 @@ function ensureUsulanLayer(map){
       new maplibregl.Popup({maxWidth:'270px'}).setLngLat(f.geometry.coordinates)
         .setHTML('<b>'+usEsc(p.jenis)+'</b><br>'+usEsc(p.nmdesa)+' · <b>'+usEsc(p.status)+'</b>'+(p.nama_baru?'<br>Usulan: '+usEsc(p.nama_baru):'')+'<br><span style="font-size:12px;color:#555;">'+usEsc(p.ket)+'<br>Pengusul: '+usEsc(p.pengusul)+' ('+usEsc(p.id)+')</span>').addTo(map);
     });
+    map.addSource('usulan-batas', {type:'geojson', data:usGeoBatas()});
+    map.addLayer({ id:'usulan-batas-fill', type:'fill', source:'usulan-batas', filter:['==',['geometry-type'],'Polygon'], layout:{visibility:'none'}, paint:{'fill-color':'#d6336c','fill-opacity':0.15} });
+    map.addLayer({ id:'usulan-batas-line', type:'line', source:'usulan-batas', layout:{visibility:'none'}, paint:{'line-color':'#d6336c','line-width':3,'line-dasharray':[2,1.2]} });
     map.on('mouseenter','usulan-peta-circle',()=>{ map.getCanvas().style.cursor='pointer'; });
     map.on('mouseleave','usulan-peta-circle',()=>{ map.getCanvas().style.cursor=''; });
   }
   if(usMapList.indexOf(map)<0) usMapList.push(map);
 }
-function usRefreshMaps(){ usMapList.forEach(m=>{ try{ const src=m.getSource('usulan-peta'); if(src) src.setData(usGeo()); }catch(e){} }); }
+function usRefreshMaps(){ usMapList.forEach(m=>{ try{ const src=m.getSource('usulan-peta'); if(src) src.setData(usGeo()); const sb=m.getSource('usulan-batas'); if(sb) sb.setData(usGeoBatas()); }catch(e){} }); }
 
 /* Ekspor usulan berstatus Diterima ke format Daftar PSLS BPS (A4 landscape, tata letak sama dengan formulir) */
 const PSLS_TPL = {"styles":[{"fn":"Arial Narrow","fs":16.0,"b":1,"h":"center"},{"fn":"Arial","fs":16.0,"b":1,"bd":{"r":["medium","000000"]}},{"fn":"Arial","fs":16.0,"b":1,"h":"center","bd":{"l":["medium","000000"],"r":["medium","000000"],"t":["medium","000000"],"b":["medium","000000"]}},{"bd":{"t":["medium","000000"],"b":["medium","000000"]}},{"bd":{"r":["medium","000000"],"t":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":12.0,"b":1,"h":"center"},{"fn":"Arial Narrow","fs":16.0,"b":1},{"fn":"Arial Narrow","fs":12.0},{"fn":"Arial Narrow","fs":16.0},{"fn":"Arial","fs":12.0,"b":1},{"fn":"Arial Narrow","fs":12.0,"b":1},{"fn":"Arial Narrow","fs":16.0,"b":1,"v":"center"},{"fn":"Arial Narrow","fs":12.0,"b":1,"v":"center"},{"fn":"Arial Narrow","fs":12.0,"b":1,"h":"left","v":"center"},{"fn":"Arial Narrow","fs":14.0,"b":1,"h":"center","v":"center","w":1,"bd":{"l":["medium","000000"],"t":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"r":["medium","000000"],"t":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"center","v":"center","bd":{"l":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"center","v":"center","bd":{"l":["thin","000000"],"r":["thin","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"r":["thin","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","v":"center","w":1,"bd":{"r":["medium","000000"],"b":["medium","000000"]}},{"bd":{"b":["medium","000000"]}},{"bd":{"r":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"center","v":"center","bd":{"t":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"center","v":"center","bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["medium","000000"],"b":["medium","000000"]}},{"bd":{"r":["thin","000000"],"t":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"center","v":"center","w":1,"bd":{"t":["thin","000000"]}},{"bd":{"l":["thin","000000"],"r":["thin","000000"]}},{"bd":{"l":["thin","000000"],"r":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":10.0,"h":"center","v":"center","bd":{"l":["medium","000000"],"r":["thin","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":10.0,"h":"center","v":"center","bd":{"l":["thin","000000"],"r":["thin","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":10.0,"h":"center","v":"center","bd":{"l":["thin","000000"],"r":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":10.0,"h":"center","v":"center","bd":{"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":10.0,"h":"center","v":"center","bd":{"r":["thin","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":10.0,"h":"center","v":"center","bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":10.0,"h":"center","v":"center","bd":{"l":["thin","000000"],"t":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":10.0,"h":"center","v":"center","bd":{"l":["medium","000000"],"r":["medium","000000"],"t":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial","fs":10.0,"h":"center","v":"center","w":1,"bd":{"l":["medium","000000"],"r":["thin","000000"],"t":["medium","000000"]}},{"fn":"Arial","fs":10.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["medium","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["medium","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"r":["medium","000000"],"t":["medium","000000"]}},{"bd":{"t":["medium","000000"]}},{"bd":{"r":["medium","000000"],"t":["medium","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"r":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["medium","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"r":["medium","000000"],"t":["medium","000000"],"b":["thin","000000"]}},{"bd":{"t":["medium","000000"],"b":["thin","000000"]}},{"bd":{"r":["medium","000000"],"t":["medium","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial","fs":10.0,"h":"center","v":"center","bd":{"l":["thin","000000"],"r":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial","fs":10.0,"h":"center","v":"center","w":1,"bd":{"l":["medium","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial","fs":10.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"r":["medium","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"bd":{"t":["thin","000000"],"b":["thin","000000"]}},{"bd":{"r":["medium","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial","fs":10.0,"h":"center","v":"center","bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","v":"center","w":1,"bd":{"l":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","v":"center","w":1,"bd":{"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","v":"center","w":1,"bd":{"r":["medium","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial","fs":10.0,"v":"center","bd":{"l":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","v":"center","w":1,"bd":{"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial","fs":10.0,"h":"left","v":"center","bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"bd":{"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial","fs":10.0,"v":"center","w":1,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","w":1,"bd":{"l":["medium","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","w":1,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","w":1,"bd":{"l":["thin","000000"],"r":["medium","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"left","w":1,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","w":1,"bd":{"l":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial","fs":10.0,"w":1,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"bd":{"l":["medium","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","bd":{"l":["thin","000000"],"r":["medium","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"bd":{"l":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","bd":{"l":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial","fs":10.0,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"bd":{"l":["medium","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":12.0,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","bd":{"l":["thin","000000"],"r":["medium","000000"],"t":["thin","000000"],"b":["medium","000000"]}},{"bd":{"t":["thin","000000"],"b":["medium","000000"]}},{"bd":{"r":["medium","000000"],"t":["thin","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":12.0,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"bd":{"l":["thin","000000"],"t":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"]}},{"bd":{"t":["thin","000000"]}},{"bd":{"r":["thin","000000"],"t":["thin","000000"]}},{"fn":"Arial Narrow","fs":12.0,"h":"center","bd":{"l":["thin","000000"],"t":["thin","000000"]}},{"fn":"Arial","fs":10.0,"bd":{"l":["thin","000000"],"r":["thin","000000"],"t":["thin","000000"]}},{"fn":"Arial Narrow","fs":14.0,"b":1,"h":"center","v":"center","bd":{"l":["medium","000000"],"r":["medium","000000"],"t":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"b":1,"h":"left","v":"center","bd":{"l":["medium","000000"],"t":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"b":1,"h":"left","v":"center","bd":{"t":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"b":1,"v":"top","w":1,"bd":{"t":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"b":1,"h":"left","v":"top","w":1,"bd":{"t":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"v":"center","bd":{"r":["medium","000000"],"t":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"v":"center","bd":{"l":["medium","000000"],"t":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"v":"center","bd":{"t":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"right","bd":{"l":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"left","v":"center"},{"fn":"Arial Narrow","fs":14.0},{"fn":"Arial Narrow","fs":14.0,"b":1,"v":"top","w":1},{"fn":"Arial Narrow","fs":14.0,"v":"center","bd":{"r":["medium","000000"]}},{"fn":"Arial","fs":10.0,"bd":{"l":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"v":"center","bd":{"b":["medium","000000"]}},{"bd":{"l":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial","fs":14.0},{"fn":"Arial Narrow","fs":14.0,"v":"center"},{"fn":"Arial Narrow","fs":14.0,"h":"center","v":"center","bd":{"l":["medium","000000"],"r":["medium","000000"],"t":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial","fs":10.0,"bd":{"r":["medium","000000"],"t":["medium","000000"]}},{"bd":{"l":["medium","000000"]}},{"bd":{"r":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"v":"center","bd":{"l":["medium","000000"]}},{"fn":"Arial","fs":10.0,"bd":{"r":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"v":"center","bd":{"l":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"v":"center","bd":{"r":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial","fs":10.0,"bd":{"r":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"v":"center","w":1},{"fn":"Arial Narrow","fs":14.0,"h":"center","v":"center","w":1,"bd":{"l":["medium","000000"],"r":["medium","000000"],"t":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"i":1,"h":"right","bd":{"l":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"i":1,"h":"left","v":"center"},{"fn":"Arial Narrow","fs":14.0,"h":"left","v":"center","w":1},{"fn":"Arial Narrow","fs":14.0,"h":"right","bd":{"l":["medium","000000"],"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"bd":{"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"left","v":"center","bd":{"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"v":"center","w":1,"bd":{"b":["medium","000000"]}},{"fn":"Arial","fs":14.0,"bd":{"b":["medium","000000"]}},{"fn":"Arial Narrow","fs":14.0,"h":"left","v":"center","w":1,"bd":{"b":["medium","000000"]}},{"fn":"Arial","fs":10.0,"b":1,"h":"left"},{"fn":"Arial Narrow","fs":12.0,"h":"left","v":"center","w":1}],"cells":[[3,6,0,"BADAN PUSAT STATISTIK"],[3,26,1,null],[3,27,2,"DAFTAR PSLS"],[3,28,3,null],[3,29,3,null],[3,30,4,null],[3,31,5,null],[4,6,0,"PERUBAHAN SATUAN LINGKUNGAN SETEMPAT"],[4,26,6,null],[4,27,2,2026],[4,28,3,null],[4,29,3,null],[4,30,4,null],[4,31,5,null],[5,2,7,null],[5,3,7,null],[5,4,7,null],[5,5,7,null],[5,6,8,null],[5,7,8,null],[5,8,8,null],[5,9,8,null],[5,10,8,null],[5,11,8,null],[5,12,8,null],[5,13,8,null],[5,14,8,null],[5,15,8,null],[5,16,8,null],[5,17,8,null],[5,18,8,null],[5,19,8,null],[5,20,8,null],[5,21,8,null],[5,22,8,null],[5,23,8,null],[5,24,8,null],[5,25,8,null],[5,26,8,null],[5,27,8,null],[5,28,8,null],[5,29,8,null],[5,30,8,null],[6,2,7,null],[6,3,6,"Provinsi"],[6,4,7,null],[6,5,7,null],[6,6,9,": [73] SULAWESI SELATAN"],[6,8,10,null],[6,9,10,null],[6,10,10,null],[6,11,10,null],[6,12,7,null],[6,13,7,null],[6,14,7,null],[6,15,7,null],[6,16,7,null],[6,17,7,null],[6,18,7,null],[6,19,7,null],[6,20,7,null],[6,21,7,null],[6,22,7,null],[6,23,7,null],[6,24,7,null],[6,25,7,null],[6,26,7,null],[6,27,7,null],[6,28,7,null],[6,29,7,null],[6,30,7,null],[7,2,7,null],[7,3,6,"Kabupaten/Kota"],[7,4,7,null],[7,5,7,null],[7,6,9,": [16] ENREKANG"],[7,8,10,null],[7,9,10,null],[7,10,10,null],[7,11,10,null],[7,12,7,null],[7,13,7,null],[7,14,7,null],[7,15,7,null],[7,16,7,null],[7,17,7,null],[7,18,7,null],[7,19,7,null],[7,20,7,null],[7,21,7,null],[7,22,7,null],[7,23,7,null],[7,24,7,null],[7,25,7,null],[7,26,7,null],[7,27,7,null],[7,28,7,null],[7,29,7,null],[7,30,7,null],[8,2,7,null],[8,3,11,"Kecamatan"],[8,4,7,null],[8,5,7,null],[8,6,9,": "],[8,8,10,null],[8,9,10,null],[8,10,10,null],[8,11,10,null],[8,12,7,null],[8,13,7,null],[8,14,7,null],[8,15,7,null],[8,16,7,null],[8,17,7,null],[8,18,7,null],[8,19,7,null],[8,20,7,null],[8,21,7,null],[8,22,7,null],[8,23,7,null],[8,24,7,null],[8,25,7,null],[8,26,7,null],[8,27,7,null],[8,28,7,null],[8,29,7,null],[8,30,7,null],[9,2,7,null],[9,3,11,"Desa"],[9,4,7,null],[9,5,7,null],[9,6,9,": "],[9,8,10,null],[9,9,10,null],[9,10,10,null],[9,11,10,null],[9,12,7,null],[9,13,7,null],[9,14,7,null],[9,15,7,null],[9,16,7,null],[9,17,7,null],[9,18,7,null],[9,19,7,null],[9,20,7,null],[9,21,7,null],[9,22,7,null],[9,23,7,null],[9,24,7,null],[9,25,7,null],[9,26,7,null],[9,27,7,null],[9,28,7,null],[9,29,7,null],[9,30,7,null],[10,2,7,null],[10,3,7,null],[10,4,7,null],[10,5,7,null],[10,6,12,null],[10,7,12,null],[10,8,13,null],[10,9,13,null],[10,10,13,null],[10,11,13,null],[10,12,7,null],[10,13,7,null],[10,14,7,null],[10,15,7,null],[10,16,7,null],[10,17,7,null],[10,18,7,null],[10,19,7,null],[10,20,7,null],[10,21,7,null],[10,22,7,null],[10,23,7,null],[10,24,7,null],[10,25,7,null],[10,26,7,null],[10,27,7,null],[10,28,7,null],[10,29,7,null],[10,30,7,null],[11,2,14,"KONDISI WILAYAH SLS SEBELUM PERUBAHAN"],[11,3,3,null],[11,4,3,null],[11,5,3,null],[11,6,3,null],[11,7,3,null],[11,8,3,null],[11,9,3,null],[11,10,3,null],[11,11,3,null],[11,12,14,"KONDISI WILAYAH SLS SETELAH PERUBAHAN"],[11,13,3,null],[11,14,3,null],[11,15,3,null],[11,16,3,null],[11,17,3,null],[11,18,3,null],[11,19,3,null],[11,20,3,null],[11,21,3,null],[11,22,3,null],[11,23,3,null],[11,24,3,null],[11,25,3,null],[11,26,3,null],[11,27,3,null],[11,28,3,null],[11,29,3,null],[11,30,15,"Status Perubahan Wilayah SLS / Sub SLS"],[11,31,16," Apakah terdapat perubahan batas SLS?\n\n1 - Ya\n2 - Tidak"],[12,2,17,"Prov"],[12,3,18,"Kab / Kota"],[12,4,19,"Kec"],[12,5,20,"Desa/\nKel"],[12,6,20,"Kode SLS /Non SLS"],[12,7,20,"Sub SLS"],[12,8,21,"Nama SLS Lengkap\n(Diurutkan dari nama tingkatan terbawah desa)"],[12,9,22,null],[12,10,22,null],[12,11,23,null],[12,12,24,"Prov"],[12,13,25,"Kab / Kota"],[12,14,26,"Kec"],[12,15,25,"Desa/\nKel"],[12,16,25,"Nama Desa / Kelurahan"],[12,17,25,"Kode SLS /Non SLS"],[12,18,20,"Sub SLS"],[12,19,27,"Muatan Dominan"],[12,20,27,"Jumlah KK"],[12,21,18,"Jumlah BTT"],[12,22,28,"Jumlah BBTT"],[12,23,28,"Jumlah BTT Kosong"],[12,24,28,"Jumlah BKU"],[12,25,29,"Nama SLS Lengkap\n(Diurutkan dari nama tingkatan terbawah desa)"],[12,26,3,null],[12,27,3,null],[12,28,30,null],[12,29,31,"Ketua SLS (Terkecil)"],[12,30,32,null],[12,31,33,null],[13,2,34,"(1)"],[13,3,35,"(2)"],[13,4,35,"(3)"],[13,5,35,"(4)"],[13,6,35,"(5)"],[13,7,35,"(6)"],[13,8,36,"(7)"],[13,9,22,null],[13,10,22,null],[13,11,23,null],[13,12,34,"(8)"],[13,13,37,"(9)"],[13,14,35,"(10)"],[13,15,35,"(11)"],[13,16,35,"(12)"],[13,17,35,"(13)"],[13,18,35,"(14)"],[13,19,35,"(15)"],[13,20,38,"(16)"],[13,21,35,"(17)"],[13,22,39,"(18)"],[13,23,39,"(19)"],[13,24,39,"(20)"],[13,25,40,"(21)"],[13,26,3,null],[13,27,3,null],[13,28,3,null],[13,29,41,"(22)"],[13,30,39,"(23)"],[13,31,39,"(24)"],[14,2,42,null],[14,3,43,null],[14,4,43,null],[14,5,43,null],[14,6,44,null],[14,7,44,null],[14,8,45,null],[14,9,46,null],[14,10,46,null],[14,11,47,null],[14,12,42,null],[14,13,43,null],[14,14,43,null],[14,15,43,null],[14,16,44,null],[14,17,44,null],[14,18,44,null],[14,19,48,null],[14,20,49,null],[14,21,49,null],[14,22,49,null],[14,23,49,null],[14,24,49,null],[14,25,50,null],[14,26,51,null],[14,27,51,null],[14,28,52,null],[14,29,53,null],[14,30,49,null],[14,31,54,null],[15,2,55,null],[15,3,56,null],[15,4,56,null],[15,5,56,null],[15,6,57,null],[15,7,57,null],[15,8,58,null],[15,9,59,null],[15,10,59,null],[15,11,60,null],[15,12,55,null],[15,13,56,null],[15,14,56,null],[15,15,56,null],[15,16,57,null],[15,17,57,null],[15,18,57,null],[15,19,57,null],[15,20,57,null],[15,21,57,null],[15,22,57,null],[15,23,57,null],[15,24,57,null],[15,25,58,null],[15,26,59,null],[15,27,59,null],[15,28,60,null],[15,29,53,null],[15,30,57,null],[15,31,61,null],[16,2,55,null],[16,3,56,null],[16,4,56,null],[16,5,56,null],[16,6,57,null],[16,7,57,null],[16,8,62,null],[16,9,63,null],[16,10,63,null],[16,11,64,null],[16,12,55,null],[16,13,56,null],[16,14,56,null],[16,15,56,null],[16,16,65,null],[16,17,57,null],[16,18,57,null],[16,19,57,null],[16,20,57,null],[16,21,57,null],[16,22,57,null],[16,23,57,null],[16,24,57,null],[16,25,62,null],[16,26,63,null],[16,27,63,null],[16,28,66,null],[16,29,62,null],[16,30,57,null],[16,31,67,null],[17,2,55,null],[17,3,56,null],[17,4,56,null],[17,5,56,null],[17,6,57,null],[17,7,57,null],[17,8,62,null],[17,9,63,null],[17,10,63,null],[17,11,64,null],[17,12,55,null],[17,13,56,null],[17,14,56,null],[17,15,56,null],[17,16,65,null],[17,17,57,null],[17,18,57,null],[17,19,57,null],[17,20,57,null],[17,21,57,null],[17,22,57,null],[17,23,57,null],[17,24,57,null],[17,25,62,null],[17,26,63,null],[17,27,63,null],[17,28,66,null],[17,29,62,null],[17,30,57,null],[17,31,67,null],[18,2,55,null],[18,3,56,null],[18,4,56,null],[18,5,56,null],[18,6,57,null],[18,7,57,null],[18,8,58,null],[18,9,59,null],[18,10,59,null],[18,11,60,null],[18,12,55,null],[18,13,56,null],[18,14,56,null],[18,15,56,null],[18,16,65,null],[18,17,57,null],[18,18,57,null],[18,19,57,null],[18,20,57,null],[18,21,57,null],[18,22,57,null],[18,23,57,null],[18,24,57,null],[18,25,57,null],[18,26,59,null],[18,27,59,null],[18,28,68,null],[18,29,62,null],[18,30,57,null],[18,31,69,null],[19,2,70,null],[19,3,71,null],[19,4,71,null],[19,5,71,null],[19,6,71,null],[19,7,71,null],[19,8,72,null],[19,9,59,null],[19,10,59,null],[19,11,60,null],[19,12,70,null],[19,13,71,null],[19,14,71,null],[19,15,71,null],[19,16,73,null],[19,17,71,null],[19,18,71,null],[19,19,71,null],[19,20,71,null],[19,21,74,null],[19,22,74,null],[19,23,74,null],[19,24,74,null],[19,25,71,null],[19,26,59,null],[19,27,59,null],[19,28,68,null],[19,29,74,null],[19,30,71,null],[19,31,75,null],[20,2,70,null],[20,3,71,null],[20,4,71,null],[20,5,71,null],[20,6,71,null],[20,7,71,null],[20,8,72,null],[20,9,59,null],[20,10,59,null],[20,11,60,null],[20,12,70,null],[20,13,71,null],[20,14,71,null],[20,15,71,null],[20,16,73,null],[20,17,71,null],[20,18,71,null],[20,19,71,null],[20,20,71,null],[20,21,74,null],[20,22,74,null],[20,23,74,null],[20,24,74,null],[20,25,71,null],[20,26,59,null],[20,27,59,null],[20,28,68,null],[20,29,74,null],[20,30,71,null],[20,31,75,null],[21,2,70,null],[21,3,71,null],[21,4,71,null],[21,5,71,null],[21,6,71,null],[21,7,71,null],[21,8,72,null],[21,9,59,null],[21,10,59,null],[21,11,60,null],[21,12,70,null],[21,13,71,null],[21,14,71,null],[21,15,71,null],[21,16,73,null],[21,17,71,null],[21,18,71,null],[21,19,71,null],[21,20,71,null],[21,21,74,null],[21,22,74,null],[21,23,74,null],[21,24,74,null],[21,25,71,null],[21,26,59,null],[21,27,59,null],[21,28,68,null],[21,29,74,null],[21,30,71,null],[21,31,75,null],[22,2,76,null],[22,3,77,null],[22,4,77,null],[22,5,77,null],[22,6,77,null],[22,7,77,null],[22,8,78,null],[22,9,59,null],[22,10,59,null],[22,11,60,null],[22,12,76,null],[22,13,77,null],[22,14,77,null],[22,15,77,null],[22,16,77,null],[22,17,77,null],[22,18,77,null],[22,19,77,null],[22,20,77,null],[22,21,79,null],[22,22,79,null],[22,23,79,null],[22,24,79,null],[22,25,80,null],[22,26,59,null],[22,27,59,null],[22,28,68,null],[22,29,81,null],[22,30,57,null],[22,31,82,null],[23,2,83,null],[23,3,84,null],[23,4,84,null],[23,5,84,null],[23,6,84,null],[23,7,84,null],[23,8,85,null],[23,9,86,null],[23,10,86,null],[23,11,87,null],[23,12,83,null],[23,13,84,null],[23,14,84,null],[23,15,84,null],[23,16,84,null],[23,17,88,null],[23,18,88,null],[23,19,88,null],[23,20,88,null],[23,21,89,null],[23,22,89,null],[23,23,89,null],[23,24,89,null],[23,25,90,null],[23,26,91,null],[23,27,91,null],[23,28,92,null],[23,29,93,null],[23,30,90,null],[23,31,94,null],[24,2,95,"C A T A T A N"],[24,3,3,null],[24,4,3,null],[24,5,3,null],[24,6,3,null],[24,7,3,null],[24,8,3,null],[24,9,3,null],[24,10,3,null],[24,11,3,null],[24,12,3,null],[24,13,3,null],[24,14,3,null],[24,15,3,null],[24,16,3,null],[24,17,3,null],[24,18,3,null],[24,19,3,null],[24,20,4,null],[24,21,95,"KETERANGAN PENGISI DAFTAR"],[24,22,3,null],[24,23,3,null],[24,24,3,null],[24,25,3,null],[24,26,3,null],[24,27,3,null],[24,28,3,null],[24,29,3,null],[24,30,3,null],[24,31,4,null],[25,2,96,"Keterangan kolom (15)"],[25,3,97,null],[25,4,97,null],[25,5,97,null],[25,6,97,null],[25,7,97,null],[25,9,97,null],[25,11,97,"Keterangan kolom (23)"],[25,12,97,null],[25,14,98,null],[25,15,98,null],[25,16,99,"Keterangan Jenis SLS (Digit pertama kode SLS/ Non SLS Kolom (5) dan Kolom (13))"],[25,17,46,null],[25,18,46,null],[25,19,46,null],[25,20,100,null],[25,21,101,null],[25,22,102,null],[25,23,102,null],[25,24,95,"Petugas Pemutakhiran"],[25,25,46,null],[25,26,46,null],[25,27,46,null],[25,28,47,null],[25,29,95,"Pengawas / Pemeriksa"],[25,30,46,null],[25,31,47,null],[26,2,103,"1."],[26,3,104,"Permukiman Biasa"],[26,4,104,null],[26,5,104,null],[26,6,104,null],[26,7,104,null],[26,9,105,null],[26,11,105,"1. Pemekaran SLS"],[26,12,105,null],[26,14,106,null],[26,15,106,null],[26,20,107,null],[26,21,108,null],[26,22,109,null],[26,23,109,null],[26,24,110,null],[26,25,22,null],[26,26,22,null],[26,27,22,null],[26,28,23,null],[26,29,110,null],[26,30,22,null],[26,31,23,null],[27,2,103,"2."],[27,3,104,"Permukiman Mewah / elite / real estate"],[27,4,104,null],[27,5,104,null],[27,6,104,null],[27,7,104,null],[27,9,105,null],[27,11,105,"2. Penggabungan SLS"],[27,12,105,null],[27,14,105,null],[27,15,111,null],[27,16,105,"0 : Wilayah SLS"],[27,17,112,null],[27,18,112,null],[27,19,112,null],[27,20,107,null],[27,21,113,"  Nama :"],[27,22,46,null],[27,23,47,null],[27,24,101,null],[27,25,102,null],[27,26,112,null],[27,27,112,null],[27,28,107,null],[27,29,112,null],[27,30,102,null],[27,31,114,null],[28,2,103,"3."],[28,3,104,"Permukiman Kumuh"],[28,4,104,null],[28,5,104,null],[28,6,104,null],[28,7,104,null],[28,9,105,null],[28,11,105,"3. Perubahan Jenis SLS"],[28,12,105,null],[28,14,105,null],[28,15,111,null],[28,16,105,"1 : Wilayah bervegetasi pertanian "],[28,17,112,null],[28,18,112,null],[28,19,112,null],[28,20,107,null],[28,21,115,null],[28,23,116,null],[28,24,117,null],[28,25,112,null],[28,26,112,null],[28,27,112,null],[28,28,107,null],[28,29,112,null],[28,30,112,null],[28,31,118,null],[29,2,103,"4."],[29,3,104,"Apartemen / kondominium / flat"],[29,4,104,null],[29,5,104,null],[29,6,104,null],[29,7,104,null],[29,9,105,null],[29,11,105,"4. Perubahan Tingkatan / Nama SLS"],[29,12,105,null],[29,14,105,null],[29,15,111,null],[29,16,105,"2 : Wilayah bervegetasi bukan pertanian "],[29,17,112,null],[29,18,112,null],[29,19,112,null],[29,20,107,null],[29,21,110,null],[29,22,22,null],[29,23,23,null],[29,24,119,null],[29,25,109,null],[29,26,109,null],[29,27,109,null],[29,28,120,null],[29,29,109,null],[29,30,109,null],[29,31,121,null],[30,2,103,"5."],[30,3,104,"Kos-kosan / kontrakan"],[30,4,104,null],[30,5,104,null],[30,6,104,null],[30,7,104,null],[30,9,105,null],[30,11,105,"5. Perubahan Kode SLS"],[30,12,105,null],[30,14,105,null],[30,15,111,null],[30,16,105,"3 : Lahan terbuka "],[30,17,122,null],[30,18,122,null],[30,19,122,null],[30,20,107,null],[30,21,123,"  Tanggal\n  Pengisian :"],[30,22,46,null],[30,23,47,null],[30,24,117,null],[30,25,112,null],[30,26,112,null],[30,27,112,null],[30,28,107,null],[30,29,102,null],[30,30,102,null],[30,31,114,null],[31,2,103,"6."],[31,3,104,"Pesantren / barak / asrama /sekolah"],[31,4,104,null],[31,5,104,null],[31,6,104,null],[31,7,104,null],[31,9,105,null],[31,11,105,"6. Pemekaran Sub SLS"],[31,12,105,null],[31,14,105,null],[31,15,111,null],[31,16,105,"4 : Kawasan terbangun permukiman "],[31,17,122,null],[31,18,122,null],[31,19,122,null],[31,20,107,null],[31,21,115,null],[31,23,116,null],[31,24,117,null],[31,25,112,null],[31,26,112,null],[31,27,112,null],[31,28,107,null],[31,29,112,null],[31,30,112,null],[31,31,118,null],[32,2,124,"7."],[32,3,125,"<tidak digunakan>"],[32,4,125,null],[32,5,125,null],[32,6,104,null],[32,7,104,null],[32,9,105,null],[32,11,105,"7. Penggabungan Sub SLS"],[32,12,105,null],[32,14,105,null],[32,15,111,null],[32,16,105,"5 : Kawasan terbangun bukan permukiman "],[32,17,122,null],[32,18,122,null],[32,19,122,null],[32,20,107,null],[32,21,110,null],[32,22,22,null],[32,23,23,null],[32,24,119,null],[32,25,109,null],[32,26,109,null],[32,27,109,null],[32,28,120,null],[32,29,109,null],[32,30,109,null],[32,31,121,null],[33,2,103,"8."],[33,3,104,"Pusat perbelanjaan modern / mall / pertokoan / pasar"],[33,4,104,null],[33,5,104,null],[33,6,104,null],[33,7,104,null],[33,9,105,null],[33,11,105,"8. Perubahan Kode Sub SLS"],[33,12,122,null],[33,13,126,null],[33,14,126,null],[33,15,111,null],[33,16,105,"6 : Wilayah perairan "],[33,17,122,null],[33,18,122,null],[33,19,122,null],[33,20,107,null],[33,21,123,"  Tanda Tangan:"],[33,22,46,null],[33,23,47,null],[33,24,101,null],[33,25,102,null],[33,26,102,null],[33,27,102,null],[33,28,100,null],[33,29,112,null],[33,30,112,null],[33,31,114,null],[34,2,103,"9."],[34,3,104,"Kawasan industri / sentra industri"],[34,4,104,null],[34,5,104,null],[34,6,104,null],[34,7,104,null],[34,9,122,null],[34,11,105,"9. Perubahan Muatan Sub SLS"],[34,12,122,null],[34,13,122,null],[34,14,122,null],[34,15,111,null],[34,16,126,null],[34,17,122,null],[34,18,122,null],[34,19,122,null],[34,20,107,null],[34,21,115,null],[34,23,116,null],[34,24,117,null],[34,25,112,null],[34,26,112,null],[34,27,112,null],[34,28,107,null],[34,29,112,null],[34,30,112,null],[34,31,118,null],[35,2,103,"10."],[35,3,104,"Hotel / tempat rekreasi"],[35,4,104,null],[35,5,104,null],[35,6,104,null],[35,7,104,null],[35,8,122,null],[35,9,122,null],[35,10,122,null],[35,15,122,null],[35,16,126,null],[35,17,122,null],[35,18,122,null],[35,19,122,null],[35,20,107,null],[35,21,115,null],[35,23,116,null],[35,24,117,null],[35,25,112,null],[35,26,112,null],[35,27,112,null],[35,28,107,null],[35,29,112,null],[35,30,112,null],[35,31,118,null],[36,2,103,"11."],[36,3,104,"Wilayah tidak berpenghuni (hutan/kebun, pulau kosong, "],[36,4,104,null],[36,5,104,null],[36,6,104,null],[36,7,104,null],[36,8,122,null],[36,9,122,null],[36,10,122,null],[36,11,111,null],[36,12,122,null],[36,13,122,null],[36,14,122,null],[36,15,122,null],[36,16,126,null],[36,17,122,null],[36,18,122,null],[36,19,122,null],[36,20,107,null],[36,21,115,null],[36,23,116,null],[36,24,117,null],[36,25,112,null],[36,26,112,null],[36,27,112,null],[36,28,107,null],[36,29,112,null],[36,30,112,null],[36,31,118,null],[37,2,103,null],[37,3,105,"danau/waduk/rawa, lahan kosong) "],[37,4,104,null],[37,5,104,null],[37,6,104,null],[37,7,104,null],[37,8,122,null],[37,9,122,null],[37,10,122,null],[37,11,111,null],[37,12,122,null],[37,13,122,null],[37,14,122,null],[37,15,122,null],[37,16,126,null],[37,17,122,null],[37,18,122,null],[37,19,122,null],[37,20,107,null],[37,21,115,null],[37,23,116,null],[37,24,117,null],[37,25,112,null],[37,26,112,null],[37,27,112,null],[37,28,107,null],[37,29,112,null],[37,30,112,null],[37,31,118,null],[38,2,103,"12."],[38,3,104,"Perkantoran"],[38,4,104,null],[38,5,104,null],[38,6,104,null],[38,7,104,null],[38,8,122,null],[38,9,122,null],[38,10,122,null],[38,11,111,null],[38,12,122,null],[38,13,122,null],[38,14,122,null],[38,15,122,null],[38,16,126,null],[38,17,122,null],[38,18,122,null],[38,19,122,null],[38,20,107,null],[38,21,115,null],[38,23,116,null],[38,24,117,null],[38,25,112,null],[38,26,112,null],[38,27,112,null],[38,28,107,null],[38,29,112,null],[38,30,112,null],[38,31,118,null],[39,2,127,"13."],[39,3,128,"Pelabuhan / Bandara / Terminal Bus / Stasiun"],[39,4,129,null],[39,5,129,null],[39,6,129,null],[39,7,129,null],[39,8,130,null],[39,9,130,null],[39,10,130,null],[39,11,131,null],[39,12,130,null],[39,13,130,null],[39,14,130,null],[39,15,130,null],[39,16,132,null],[39,17,130,null],[39,18,130,null],[39,19,130,null],[39,20,120,null],[39,21,110,null],[39,22,22,null],[39,23,23,null],[39,24,119,null],[39,25,109,null],[39,26,109,null],[39,27,109,null],[39,28,120,null],[39,29,109,null],[39,30,109,null],[39,31,121,null],[40,2,7,null],[40,3,7,null],[40,4,7,null],[40,5,7,null],[40,6,7,null],[40,7,7,null],[40,8,7,null],[40,9,7,null],[40,10,7,null],[40,11,7,null],[40,12,7,null],[40,13,7,null],[40,14,7,null],[40,15,7,null],[40,16,7,null],[40,17,7,null],[40,18,7,null],[40,19,7,null],[40,20,7,null],[40,21,7,null],[40,22,7,null],[40,23,7,null],[40,24,7,null],[40,25,7,null],[40,26,7,null],[40,27,7,null],[40,28,7,null],[40,29,7,null],[40,30,7,null],[41,2,133,null],[41,21,133,null],[41,22,133,null],[41,23,133,null],[41,24,133,null],[41,25,134,null],[41,26,134,null],[41,27,134,null],[41,28,134,null],[41,29,134,null],[41,30,7,null]],"merges":["P25:S26","H22:K22","U27:W29","H13:K13","Y13:AB13","Y18:AB18","F4:Y4","AA3:AD3","H12:K12","Y12:AB12","H15:K15","B24:T24","H23:K23","H18:K18","Y23:AB23","H14:K14","B41:T41","H20:K20","F3:Y3","AD11:AD12","Y15:AB15","X25:AB26","Y21:AB21","L11:AC11","H21:K21","U24:AE24","B11:K11","Y20:AB20","U33:W39","AE11:AE12","Y14:AB14","Y19:AB19","AA4:AD4","Y22:AB22","AC25:AE26","U30:W32","H19:K19"],"widths":{"1":2.6640625,"2":8.109375,"3":13.0,"4":10.44140625,"5":10.5546875,"6":13.0,"7":10.88671875,"8":8.6640625,"9":13.0,"10":13.0,"11":13.0,"12":8.109375,"13":13.0,"14":13.0,"15":13.0,"16":19.6640625,"17":12.88671875,"18":8.109375,"19":10.0,"20":8.6640625,"21":13.0,"22":13.0,"23":13.0,"24":13.0,"25":8.33203125,"26":13.0,"27":13.0,"28":13.0,"29":20.6640625,"30":11.6640625,"31":12.0},"heights":{"2":13.8,"3":21.6,"4":21.6,"5":20.4,"6":20.4,"7":20.4,"8":20.4,"9":20.4,"10":8.7,"11":24.0,"12":115.2,"13":13.5,"14":54.0,"15":63.0,"16":63.0,"17":63.0,"18":63.0,"19":63.0,"20":63.0,"21":63.0,"22":63.0,"23":63.0,"24":16.2,"25":18.0,"26":18.6,"27":18.6,"28":18.6,"29":18.6,"30":18.6,"31":18.6,"32":18.6,"33":18.6,"34":18.6,"35":18.6,"36":18.6,"37":18.6,"38":18.6,"39":15.0,"40":15.6,"41":15.6},"logo":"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"};
@@ -5603,8 +5753,8 @@ function usBuildPslsWorkbook(items){
   });
   // lembar info (bukan formulir): asal usulan, pengusul, keterangan
   const wi = wb.addWorksheet('Info usulan');
-  wi.addRow(['ID usulan','Waktu','Kecamatan','Desa','SLS terkait','Jenis','Pengusul','Jabatan','Kontak','Keterangan','Catatan Admin']).font={bold:true};
-  items.forEach(it=>{ const r=it.src; wi.addRow([r.id,r.waktu,r.nmkec,r.nmdesa,r.nama_sls,r.jenis,r.pengusul,r.jabatan,r.kontak,r.keterangan,r.catatan_admin]); });
+  wi.addRow(['ID usulan','Waktu','Kecamatan','Desa','SLS terkait','Jenis','Pengusul','Jabatan','Kontak','Keterangan','Catatan Admin','Kegiatan','Periode MFD','Tautan']).font={bold:true};
+  items.forEach(it=>{ const r=it.src; wi.addRow([r.id,r.waktu,r.nmkec,r.nmdesa,r.nama_sls,r.jenis,r.pengusul,r.jabatan,r.kontak,r.keterangan,r.catatan_admin,r.kegiatan,r.mfd,r.tautan]); });
   [14,20,16,18,32,30,20,20,16,60,30].forEach((w,i)=>{ wi.getColumn(i+1).width=w; });
   wi.getColumn(10).alignment = {wrapText:true, vertical:'top'};
   return wb;
@@ -5705,12 +5855,21 @@ function renderUsStats(){
   box.innerHTML = card(usRows.length,'Total usulan')+card(cnt('Baru'),'Baru')+card(cnt('Diproses'),'Diproses')+card(cnt('Diterima'),'Diterima')+card(cnt('Ditolak'),'Ditolak')
     + `<div style="flex:1 1 100%;font-size:12px;color:var(--muted);margin-top:6px;"><b>Per jenis:</b> ${chips(grp(r=>r.jenis))}<br><b>Per kecamatan:</b> ${chips(grp(r=>r.nmkec))}</div>`;
 }
+function usIsiFilter(){
+  const isi = (id, vals, label, fmt)=>{ const el=usEl(id), cur=el.value; const u=[...new Set(vals.filter(Boolean).map(String))].sort();
+    const sig=u.join('|'); if(el.dataset.sig===sig) return; el.dataset.sig=sig;
+    el.innerHTML='<option value="">'+label+'</option>'+u.map(v=>'<option value="'+usEsc(v)+'">'+usEsc(fmt?fmt(v):v)+'</option>').join(''); if(u.includes(cur)) el.value=cur; };
+  isi('usFKegiatan', usRows.map(r=>r.kegiatan), 'Semua kegiatan');
+  isi('usFPeriode', usRows.map(r=>r.mfd), 'Semua periode MFD', v=>'MFD '+v.replace('_','-'));
+}
 function renderUsulan(){
   renderUsStats();
   const st = usEl('usFStatus').value, q = usEl('usFCari').value.trim().toLowerCase();
   const isAdmin = currentRole === 'admin';
   const mine = usEl('usFSaya').checked ? usMine() : null;
-  const rows = usRows.filter(r=>(!st || (r.status||'Baru')===st) && (!q || JSON.stringify(r).toLowerCase().includes(q)) && (!mine || mine.includes(String(r.id))));
+  usIsiFilter();
+  const fk = usEl('usFKegiatan').value, fp = usEl('usFPeriode').value;
+  const rows = usRows.filter(r=>(!fk || (r.kegiatan||'')===fk) && (!fp || String(r.mfd||'')===fp) && (!st || (r.status||'Baru')===st) && (!q || JSON.stringify(r).toLowerCase().includes(q)) && (!mine || mine.includes(String(r.id))));
   usEl('usCount').textContent = `(${rows.length} dari ${usRows.length})`;
   usEl('usBody').innerHTML = rows.length ? rows.map(r=>{
     const s = r.status || 'Baru';
@@ -5718,16 +5877,18 @@ function renderUsulan(){
     const stat = isAdmin
       ? `<select data-id="${usEsc(r.id)}" class="us-st">${US_STATUS.map(x=>`<option ${x===s?'selected':''}>${x}</option>`).join('')}</select><br><button class="action-btn us-cat" data-id="${usEsc(r.id)}">📝 Catatan</button> <button class="action-btn us-edit" data-id="${usEsc(r.id)}">✏️ Edit</button>${s==='Diterima'?` <button class="action-btn us-apply" data-id="${usEsc(r.id)}" title="Buka formulir data dengan isian dari usulan ini untuk ditinjau lalu disimpan">⚙ Terapkan ke data</button>`:''} <button class="action-btn us-del" data-id="${usEsc(r.id)}" style="color:#b3261e;">🗑 Hapus</button>`
       : `<b style="color:${kk}">${usEsc(s)}</b>`;
+    const bdry = r.geometri ? ` · <a href="#" class="us-lihatbatas" data-id="${usEsc(r.id)}">🖊 Lihat gambar batas (${usEsc(usGeomRingkas(r.geometri))})</a>` : '';
     const koor = r.koordinat ? ` · <a href="#" class="us-lihat" data-k="${usEsc(r.koordinat)}" data-n="${usEsc(r.nmdesa)}">🗺 Lihat di peta</a> · <a href="https://www.google.com/maps?q=${encodeURIComponent(r.koordinat.replace(/\s/g,''))}" target="_blank" rel="noopener">Google Maps</a>` : '';
     return `<tr><td style="white-space:nowrap">${usEsc(String(r.waktu||'').slice(0,16).replace('T',' '))}</td>
       <td>${usEsc(r.jenis)}</td>
       <td>${usEsc(r.nmdesa)}<br><small>${usEsc(r.nmkec)}${r.nama_sls?' · '+usEsc(r.nama_sls):''}</small></td>
-      <td>${r.nama_baru||r.kd_sls_baru?`<b>${usEsc(r.nama_baru)}</b>${r.kd_sls_baru?` <small>(kode ${usEsc(r.kd_sls_baru)}${r.kd_sub_baru?'-'+usEsc(r.kd_sub_baru):''})</small>`:''}<br>`:''}${r.ubah_batas?`<small>Batas berubah: <b>${usEsc(r.ubah_batas)}</b></small><br>`:''}${usEsc(r.keterangan)}${koor}${r.catatan_admin?`<br><small style="color:#1a5fb4">Catatan Admin: ${usEsc(r.catatan_admin)}</small>`:''}</td>
+      <td>${r.nama_baru||r.kd_sls_baru?`<b>${usEsc(r.nama_baru)}</b>${r.kd_sls_baru?` <small>(kode ${usEsc(r.kd_sls_baru)}${r.kd_sub_baru?'-'+usEsc(r.kd_sub_baru):''})</small>`:''}<br>`:''}${r.ubah_batas?`<small>Batas berubah: <b>${usEsc(r.ubah_batas)}</b></small><br>`:''}${usEsc(r.keterangan)}${koor}${bdry}${r.kegiatan?`<br><small>Kegiatan: <b>${usEsc(r.kegiatan)}</b>${r.mfd?' · MFD '+usEsc(String(r.mfd).replace('_','-')):''}</small>`:''}${(Number(r.foto_n)>0)?(currentRole==='admin'&&r.foto?`<br><a href="#" class="us-foto" data-id="${usEsc(r.id)}">📷 ${usFotoBuka.has(String(r.id))?'Sembunyikan':'Lihat'} ${usEsc(r.foto_n)} foto</a><div class="us-foto-strip" id="usfs-${usEsc(r.id)}" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;"></div>`:`<br><small>📷 ${usEsc(r.foto_n)} foto (hanya Admin)</small>`):''}${/^https?:\/\//i.test(r.tautan||'')?`<br><a href="${usEsc(r.tautan)}" target="_blank" rel="noopener noreferrer">🔗 Foto / dokumen</a>`:''}${r.catatan_admin?`<br><small style="color:#1a5fb4">Catatan Admin: ${usEsc(r.catatan_admin)}</small>`:''}</td>
       <td>${usEsc(r.pengusul)}${r.jabatan?`<br><small>${usEsc(r.jabatan)}</small>`:''}${r.kontak?`<br><small>HP: ${usEsc(r.kontak)}</small>`:''}</td>
       <td>${stat}</td></tr>`;
   }).join('') : '<tr class="empty-row"><td colspan="6">Belum ada usulan.</td></tr>';
+  usFotoBuka.forEach(id=>{ try{ usIsiStrip(id); }catch(e){} });
 }
-usEl('usFSaya').addEventListener('change', renderUsulan);
+usEl('usFSaya').addEventListener('change', renderUsulan); usEl('usFKegiatan').addEventListener('change', renderUsulan); usEl('usFPeriode').addEventListener('change', renderUsulan);
 usEl('usFStatus').addEventListener('change', renderUsulan);
 usEl('usFCari').addEventListener('input', renderUsulan);
 usEl('usRefreshBtn').addEventListener('click', loadUsulan);
@@ -5750,7 +5911,7 @@ usEl('usBody').addEventListener('click', e=>{
   if(ed){
     const row = usRows.find(r=>String(r.id)===ed.dataset.id); if(!row) return;
     const F = [['jenis','Jenis usulan (mis. 1. Pemekaran SLS)'],['nmkec','Kecamatan'],['nmdesa','Desa/Kelurahan'],['nama_sls','Dusun/SLS terkait'],['kode_sls','Kode SLS terkait (kec-desa-sls-sub)'],
-      ['nama_baru','Nama SLS sesudah'],['kd_sls_baru','Kode SLS sesudah'],['kd_sub_baru','Kode Sub SLS sesudah'],['ketua_sls','Nama Ketua SLS'],['ubah_batas','Perubahan batas (Ya/Tidak)'],
+      ['nama_baru','Nama SLS sesudah'],['kd_sls_baru','Kode SLS sesudah'],['kd_sub_baru','Kode Sub SLS sesudah'],['ketua_sls','Nama Ketua SLS'],['kegiatan','Kegiatan terkait'],['tautan','Tautan foto / dokumen'],['ubah_batas','Perubahan batas (Ya/Tidak)'],
       ['koordinat','Titik lokasi (lat, lng)'],['keterangan','Uraian / keterangan'],['pengusul','Nama pengusul'],['jabatan','Jabatan / instansi'],['kontak','No. HP / kontak'],['catatan_admin','Catatan Admin']];
     const init = {}; F.forEach(([k])=>{ init[k] = usEsc(row[k]); });
     openModal('Edit usulan '+row.id, F.map(([k,l])=>({key:k,label:l})), init, async (res)=>{
@@ -5801,7 +5962,7 @@ usEl('usBody').addEventListener('click', e=>{
   }
 });
 usEl('usCsvBtn').addEventListener('click', ()=>{
-  const cols = ['id','waktu','jenis','nmkec','nmdesa','nama_sls','kode_sls','nama_baru','kd_sls_baru','kd_sub_baru','ketua_sls','ubah_batas','muatan','jml_kk','jml_btt','jml_bbtt','jml_btt_kosong','jml_bku','koordinat','keterangan','pengusul','jabatan','kontak','mfd','status','catatan_admin'];
+  const cols = ['id','waktu','jenis','nmkec','nmdesa','nama_sls','kode_sls','nama_baru','kd_sls_baru','kd_sub_baru','ketua_sls','kegiatan','tautan','ubah_batas','muatan','jml_kk','jml_btt','jml_bbtt','jml_btt_kosong','jml_bku','koordinat','keterangan','pengusul','jabatan','kontak','mfd','status','catatan_admin'];
   const q = v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
   const csv = '﻿'+[cols.join(','), ...usRows.map(r=>cols.map(c=>q(r[c])).join(','))].join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
@@ -5809,6 +5970,377 @@ usEl('usCsvBtn').addEventListener('click', ()=>{
 });
 function usSoalBaru(){ usSoalA=2+Math.floor(Math.random()*8); usSoalB=2+Math.floor(Math.random()*8); usEl('usSoal').textContent=usSoalA+' + '+usSoalB; usEl('usJawab').value=''; }
 let usSoalA=0, usSoalB=0;
+
+/* ---------- GAMBAR BATAS (ketuk di peta / rekam GPS) ---------- */
+var usGeom = null;
+function usGeoBatas(){
+  return {type:'FeatureCollection', features: usRows.map(r=>{
+    if(!r.geometri) return null;
+    try{ const f = JSON.parse(r.geometri);
+      f.properties = Object.assign({}, f.properties, {id:r.id, jenis:r.jenis, status:r.status||'Baru', nmdesa:r.nmdesa, nama_sls:r.nama_sls||'', pengusul:r.pengusul});
+      return f; }catch(e){ return null; }
+  }).filter(Boolean)};
+}
+function usGeomRingkas(g){
+  try{ const f = typeof g==='string' ? JSON.parse(g) : g; const p = f.properties||{};
+    const t = f.geometry.type==='Polygon' ? 'poligon' : 'garis';
+    const uk = p.luas_m2 ? (p.luas_m2>=10000 ? (p.luas_m2/10000).toFixed(2).replace('.',',')+' ha' : Math.round(p.luas_m2)+' m²') : (p.panjang_m ? (p.panjang_m>=1000 ? (p.panjang_m/1000).toFixed(2).replace('.',',')+' km' : Math.round(p.panjang_m)+' m') : '');
+    return t+', '+(p.n||'?')+' titik'+(uk?', '+uk:'');
+  }catch(e){ return 'gambar'; }
+}
+function usSetGeom(f){
+  usGeom = f || null;
+  usEl('usBatasInfo').textContent = usGeom ? '✓ '+usGeomRingkas(usGeom)+(usGeom.properties && usGeom.properties.sumber ? ' · sumber: '+usGeom.properties.sumber+(usGeom.properties.akurasi_m?' (±'+usGeom.properties.akurasi_m+' m)':'') : '') : '';
+  usEl('usBatasHapus').style.display = usGeom ? '' : 'none';
+  usEl('usBatasBtn').textContent = usGeom ? '✏️ Ubah gambar batas' : '✏️ Gambar / rekam batas';
+}
+var bdMap=null, bdPts=[], bdAcc=[], bdSrc=new Set(), bdMode='tap', bdWatch=null, bdWake=null, bdFix=null, bdMeMarker=null;
+function bdHav(a,b){ const R=6371000, rad=x=>x*Math.PI/180, dLa=rad(b[1]-a[1]), dLo=rad(b[0]-a[0]);
+  const h=Math.sin(dLa/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function bdSaveDraft(){ try{ localStorage.setItem('us_batas_draft', JSON.stringify({pts:bdPts,acc:bdAcc,src:[...bdSrc],shape:usEl('bdShape').value,t:Date.now()})); }catch(e){} }
+function bdEnsureLayers(){
+  if(!bdMap || !bdMap.getStyle()) return;
+  if(!bdMap.getSource('bd-ref')){
+    const feats = (typeof slsBoundaryData!=='undefined' && slsBoundaryData && slsBoundaryData.features) ? slsBoundaryData : {type:'FeatureCollection',features:[]};
+    bdMap.addSource('bd-ref',{type:'geojson',data:feats});
+    bdMap.addLayer({id:'bd-ref-line',type:'line',source:'bd-ref',paint:{'line-color':'#8a97a6','line-width':1.2}});
+  }
+  if(!bdMap.getSource('bd-draw')){
+    bdMap.addSource('bd-draw',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    bdMap.addLayer({id:'bd-fill',type:'fill',source:'bd-draw',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#d6336c','fill-opacity':0.18}});
+    bdMap.addLayer({id:'bd-line',type:'line',source:'bd-draw',filter:['!=',['geometry-type'],'Point'],paint:{'line-color':'#d6336c','line-width':3.5}});
+    bdMap.addLayer({id:'bd-pts',type:'circle',source:'bd-draw',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':5,'circle-color':'#fff','circle-stroke-width':2.5,'circle-stroke-color':'#d6336c'}});
+  }
+  bdRefresh();
+}
+function bdLenM(){ let t=0; for(let i=1;i<bdPts.length;i++) t+=bdHav(bdPts[i-1],bdPts[i]); return t; }
+function bdRefresh(){
+  if(bdMap && bdMap.getSource('bd-draw')){
+    const f=[]; const poly = usEl('bdShape').value==='poligon';
+    if(bdPts.length>=2) f.push({type:'Feature',properties:{},geometry: (poly&&bdPts.length>=3)?{type:'Polygon',coordinates:[[...bdPts,bdPts[0]]]}:{type:'LineString',coordinates:bdPts}});
+    bdPts.forEach(p=>f.push({type:'Feature',properties:{},geometry:{type:'Point',coordinates:p}}));
+    bdMap.getSource('bd-draw').setData({type:'FeatureCollection',features:f});
+  }
+  const L=bdLenM(), km = L>=1000 ? (L/1000).toFixed(2).replace('.',',')+' km' : Math.round(L)+' m';
+  usEl('bdStatus').innerHTML = (bdWatch!==null ? '🔴 <b>Merekam GPS</b> · ' : '')+bdPts.length+' titik · panjang '+km
+    + (bdFix!=null ? ' · akurasi GPS saat ini ±'+Math.round(bdFix)+' m'+(bdFix>30?' <b style="color:#b3261e">(sinyal lemah, titik tidak dicatat)</b>':'') : '')
+    + (bdWatch!==null ? '<br><small>Biarkan layar menyala dan halaman ini terbuka sambil berjalan.</small>' : '');
+}
+function bdStopGps(){
+  if(bdWatch!==null){ navigator.geolocation.clearWatch(bdWatch); bdWatch=null; }
+  if(bdWake){ try{ bdWake.release(); }catch(e){} bdWake=null; }
+  usEl('bdModeGps').textContent = '🥾 Rekam GPS'; bdRefresh();
+}
+async function bdStartGps(){
+  if(!navigator.geolocation){ showToast('Perangkat tidak mendukung GPS.','error'); return; }
+  try{ if(navigator.wakeLock) bdWake = await navigator.wakeLock.request('screen'); }catch(e){}
+  usEl('bdModeGps').textContent = '⏹ Selesai merekam';
+  bdWatch = navigator.geolocation.watchPosition(pos=>{
+    const c=[pos.coords.longitude,pos.coords.latitude]; bdFix=pos.coords.accuracy;
+    if(bdMap){ if(!bdMeMarker) bdMeMarker=new maplibregl.Marker({color:'#1a5fb4'}).setLngLat(c).addTo(bdMap); else bdMeMarker.setLngLat(c); }
+    if(bdFix<=30){
+      const last=bdPts[bdPts.length-1];
+      if(!last || bdHav(last,c)>=4){ bdPts.push(c); bdAcc.push(bdFix); bdSrc.add('GPS'); bdSaveDraft(); if(bdMap) bdMap.easeTo({center:c,duration:400}); }
+    }
+    bdRefresh();
+  }, err=>{ showToast('GPS gagal: '+(err.message||'izinkan akses lokasi'),'error'); bdStopGps(); }, {enableHighAccuracy:true, maximumAge:0, timeout:20000});
+  bdRefresh();
+}
+function bdOpen(){
+  usEl('bdModal').style.display='flex';
+  bdPts = []; bdAcc = []; bdSrc = new Set(); bdFix = null;
+  if(usGeom){ try{ const g=usGeom.geometry; bdPts = (g.type==='Polygon'? g.coordinates[0].slice(0,-1) : g.coordinates).slice(); usEl('bdShape').value = g.type==='Polygon'?'poligon':'garis'; bdSrc = new Set([ (usGeom.properties&&usGeom.properties.sumber)||'peta' ]); }catch(e){} }
+  else { try{ const d=JSON.parse(localStorage.getItem('us_batas_draft')||'null'); if(d && d.pts && d.pts.length && confirm('Ada rekaman batas yang belum terkirim ('+d.pts.length+' titik). Lanjutkan rekaman itu?')){ bdPts=d.pts; bdAcc=d.acc||[]; bdSrc=new Set(d.src||[]); usEl('bdShape').value=d.shape||'garis'; } }catch(e){} }
+  if(typeof maplibregl==='undefined'){ usEl('bdStatus').textContent='Peta tidak termuat (periksa internet). Rekam GPS tetap bisa dipakai setelah peta termuat.'; return; }
+  if(!bdMap){
+    bdMap = new maplibregl.Map({container:'bdMap', style:MAP_STYLE, center:[119.85,-3.5], zoom:10});
+    bdMap.addControl(new maplibregl.NavigationControl({showCompass:true}),'top-left');
+    try{ addSatelliteToggle(bdMap,'bdMap'); }catch(e){}
+    bdMap.on('load', bdEnsureLayers); bdMap.on('styledata', ()=>{ try{ bdEnsureLayers(); }catch(e){} });
+    bdMap.on('click', e=>{
+      if(bdWatch!==null) return; // saat merekam GPS, ketukan tidak menambah titik
+      bdPts.push([e.lngLat.lng,e.lngLat.lat]); bdSrc.add('peta'); bdSaveDraft(); bdRefresh();
+    });
+  }
+  setTimeout(()=>{ bdMap.resize(); bdEnsureLayers();
+    if(bdPts.length){ const xs=bdPts.map(p=>p[0]), ys=bdPts.map(p=>p[1]); bdMap.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]],{padding:50,maxZoom:18,duration:0}); }
+    else if(usEl('usKoord').value.match(/,/)){ const m=usEl('usKoord').value.split(',').map(parseFloat); if(!m.some(isNaN)) bdMap.jumpTo({center:[m[1],m[0]],zoom:16}); }
+    bdRefresh(); }, 120);
+}
+function bdClose(){ bdStopGps(); usEl('bdModal').style.display='none'; }
+function bdBuild(){
+  const poly = usEl('bdShape').value==='poligon';
+  if(poly ? bdPts.length<3 : bdPts.length<2){ showToast(poly?'Poligon butuh minimal 3 titik.':'Garis butuh minimal 2 titik.','error'); return null; }
+  let geom = poly ? {type:'Polygon',coordinates:[[...bdPts,bdPts[0]]]} : {type:'LineString',coordinates:bdPts};
+  let f = {type:'Feature',properties:{},geometry:geom};
+  try{ if(typeof turf!=='undefined' && bdPts.length>400){ f = turf.simplify(f,{tolerance:0.000006,highQuality:false}); } }catch(e){}
+  const pts = poly ? f.geometry.coordinates[0].length-1 : f.geometry.coordinates.length;
+  const rd = a=>Array.isArray(a[0]) ? a.map(rd) : [Math.round(a[0]*1e6)/1e6, Math.round(a[1]*1e6)/1e6];
+  f.geometry.coordinates = rd(f.geometry.coordinates);
+  const src = bdSrc.size>1 ? 'campuran' : ([...bdSrc][0]||'peta');
+  const pr = { sumber:src, n:pts, waktu:new Date().toISOString() };
+  if(bdAcc.length) pr.akurasi_m = Math.round(bdAcc.reduce((a,b)=>a+b,0)/bdAcc.length);
+  try{ if(typeof turf!=='undefined'){ if(poly) pr.luas_m2 = Math.round(turf.area(f)); else pr.panjang_m = Math.round(turf.length(f,{units:'kilometers'})*1000); } }catch(e){}
+  f.properties = pr;
+  if(JSON.stringify(f).length > 40000){ showToast('Gambar terlalu rumit (terlalu banyak titik). Sederhanakan atau bagi menjadi beberapa usulan.','error'); return null; }
+  return f;
+}
+usEl('usBatasBtn').addEventListener('click', bdOpen);
+usEl('usBatasHapus').addEventListener('click', ()=>{ usSetGeom(null); try{ localStorage.removeItem('us_batas_draft'); }catch(e){} });
+usEl('bdModeTap').addEventListener('click', ()=>{ if(bdWatch!==null) bdStopGps(); showToast('Ketuk peta untuk menambah titik sudut batas.','info'); });
+usEl('bdModeGps').addEventListener('click', ()=>{ if(bdWatch!==null) bdStopGps(); else bdStartGps(); });
+usEl('bdShape').addEventListener('change', bdRefresh);
+usEl('bdUndo').addEventListener('click', ()=>{ bdPts.pop(); bdAcc.pop(); bdSaveDraft(); bdRefresh(); });
+usEl('bdClear').addEventListener('click', ()=>{ if(!bdPts.length || confirm('Hapus semua titik yang sudah digambar?')){ bdPts=[]; bdAcc=[]; bdSrc=new Set(); try{ localStorage.removeItem('us_batas_draft'); }catch(e){} bdRefresh(); } });
+usEl('bdCancel').addEventListener('click', bdClose);
+usEl('bdSave').addEventListener('click', ()=>{ bdStopGps(); const f=bdBuild(); if(!f) return; usSetGeom(f); bdClose(); showToast('Gambar batas dipakai. Lanjutkan mengisi dan kirim usulan.','success'); });
+usEl('usBody').addEventListener('click', e=>{
+  const lb = e.target.closest && e.target.closest('.us-lihatbatas');
+  if(!lb) return;
+  e.preventDefault();
+  const row = usRows.find(r=>String(r.id)===lb.dataset.id); if(!row) return;
+  switchTabUI('peta');
+  setTimeout(()=>{
+    if(typeof mapPeta==='undefined' || !mapPeta) return;
+    try{
+      ensureUsulanLayer(mapPeta); usRefreshMaps();
+      extraVisible['petaMap|usulan'] = true; if(mapPeta._applyExtraVisibility) mapPeta._applyExtraVisibility();
+      const f = JSON.parse(row.geometri); const b = turf.bbox(f);
+      mapPeta.resize(); mapPeta.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:70,maxZoom:18});
+    }catch(er){ console.warn(er); }
+  },300);
+});
+usEl('usGeoBtn').addEventListener('click', ()=>{
+  const fc = usGeoBatas();
+  if(!fc.features.length){ alert('Belum ada usulan yang memuat gambar batas.'); return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(fc)],{type:'application/geo+json'}));
+  a.download='usulan_batas.geojson'; a.click();
+});
+
+
+/* ---------- FOTO LAMPIRAN (disimpan di Google Drive, hanya Admin yang bisa melihat) ---------- */
+var usFotos = [];
+function usKompres(file){
+  return new Promise((res,rej)=>{
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = ()=>{
+      const mx = 1280; let w=img.naturalWidth||img.width, h=img.naturalHeight||img.height; const sc = Math.min(1, mx/Math.max(w,h));
+      w = Math.round(w*sc); h = Math.round(h*sc);
+      const cv = document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(url);
+      let q = 0.72, out = cv.toDataURL('image/jpeg', q);
+      while(out.length > 700000 && q > 0.35){ q -= 0.1; out = cv.toDataURL('image/jpeg', q); }
+      res(out);
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); rej(new Error('Foto tidak bisa dibaca')); };
+    img.src = url;
+  });
+}
+function usRenderFoto(){
+  const box = usEl('usFotoThumbs'); if(!box) return;
+  box.innerHTML = usFotos.map((f,i)=>`<div style="position:relative;"><img src="${f}" style="width:84px;height:84px;object-fit:cover;border-radius:5px;border:1px solid var(--line);"><button type="button" data-i="${i}" class="us-foto-x" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:none;background:#b3261e;color:#fff;cursor:pointer;line-height:1;">×</button></div>`).join('');
+  usEl('usFotoInfo').textContent = usFotos.length ? usFotos.length+' foto siap dikirim (hanya Admin yang bisa melihat).' : 'Foto diperkecil otomatis dan hanya bisa dilihat Admin.';
+}
+usEl('usFotoInput').addEventListener('change', async (e)=>{
+  const files = [...e.target.files]; e.target.value='';
+  for(const f of files){
+    if(usFotos.length>=3){ showToast('Maksimal 3 foto per usulan.','error'); break; }
+    if(!/^image\//.test(f.type)){ showToast('Berkas bukan gambar: '+f.name,'error'); continue; }
+    try{ usFotos.push(await usKompres(f)); }catch(er){ showToast(er.message,'error'); }
+  }
+  usRenderFoto();
+});
+usEl('usFotoThumbs').addEventListener('click', e=>{ const b=e.target.closest('.us-foto-x'); if(b){ usFotos.splice(+b.dataset.i,1); usRenderFoto(); } });
+usEl('fotoModalClose').addEventListener('click', ()=>{ usEl('fotoModal').style.display='none'; });
+var usFotoCache = {}, usFotoBuka = new Set();
+async function usAmbilFoto(fid){
+  if(usFotoCache[fid]) return usFotoCache[fid];
+  const res = await fetch(`${APPS_SCRIPT_URL}?sheet=usulan_foto&id=${encodeURIComponent(fid)}&token=${encodeURIComponent(authToken)}&t=${Date.now()}`);
+  const j = await res.json();
+  if(!j.success) throw new Error(j.error||'gagal');
+  usFotoCache[fid] = j.data; return j.data;
+}
+function usFotoIds(row){ try{ return JSON.parse(row.foto||'[]'); }catch(e){ return []; } }
+async function usIsiStrip(id){
+  const row = usRows.find(r=>String(r.id)===String(id)), box = document.getElementById('usfs-'+id);
+  if(!row || !box) return;
+  const ids = usFotoIds(row);
+  box.innerHTML = ids.map(()=>'<div style="width:90px;height:90px;border-radius:5px;background:#eef3f8;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);">memuat…</div>').join('');
+  const cells = [...box.children];
+  await Promise.all(ids.map(async (fid,i)=>{
+    try{ const d = await usAmbilFoto(fid);
+      cells[i].outerHTML = `<img src="${d}" data-id="${usEsc(id)}" data-i="${i}" class="us-thumb" style="width:90px;height:90px;object-fit:cover;border-radius:5px;border:1px solid var(--line);cursor:zoom-in;" title="Klik untuk memperbesar">`;
+    }catch(er){ cells[i].textContent = 'gagal'; cells[i].style.color='#b3261e'; }
+  }));
+}
+function usLihatFoto(id, mulai){
+  const row = usRows.find(r=>String(r.id)===String(id)); if(!row) return;
+  const ids = usFotoIds(row);
+  usEl('fotoModalTitle').textContent = 'Foto usulan '+row.id+' — '+row.nmdesa;
+  usEl('fotoModalBody').innerHTML = ids.map((fid,i)=>usFotoCache[fid] ? `<a href="${usFotoCache[fid]}" target="_blank" rel="noopener" id="fm-${i}"><img src="${usFotoCache[fid]}" style="max-width:100%;border-radius:6px;border:1px solid var(--line);"></a>` : '').join('') || '<div>Foto belum termuat.</div>';
+  usEl('fotoModal').style.display='flex';
+  const el = document.getElementById('fm-'+(mulai||0)); if(el) el.scrollIntoView();
+}
+usEl('usBody').addEventListener('click', e=>{
+  const a = e.target.closest && e.target.closest('.us-foto');
+  if(a){ e.preventDefault(); const id=String(a.dataset.id);
+    if(usFotoBuka.has(id)) usFotoBuka.delete(id); else usFotoBuka.add(id);
+    renderUsulan(); return; }
+  const t = e.target.closest && e.target.closest('.us-thumb');
+  if(t) usLihatFoto(t.dataset.id, +t.dataset.i);
+});
+
+
+/* ---------- PROGRES KEGIATAN PER SLS (khusus staf) ---------- */
+var pgRows = [], pgMap = {}, pgKeg = [], pgSel = new Set(), pgMuat = false;
+const PG_MARK = '0-0-0-0';
+function pgEl(id){ return document.getElementById(id); }
+function pgKey(r){ return [r.kdkec,r.kddesa,r.kdsls,r.kdsubsls].map(Number).join('-'); }
+function pgHariIni(){ try{ return new Date().toLocaleDateString('sv-SE'); }catch(e){ return new Date().toISOString().slice(0,10); } }
+function pgPesan(t, ok){ const m=pgEl('pgMsg'); m.textContent=t||''; m.style.color= ok ? '#0a7a3b' : '#b3261e'; }
+async function loadProgres(){
+  if(!APPS_SCRIPT_URL){ pgPesan('Mode offline: progres tidak tersedia.'); return; }
+  if(currentRole==='umum') return;
+  try{
+    const res = await fetch(`${APPS_SCRIPT_URL}?sheet=progres&token=${encodeURIComponent(authToken)}&t=${Date.now()}`);
+    const j = await res.json();
+    if(j && j.authError){ forceLogout(); return; }
+    if(!Array.isArray(j)) throw new Error('Apps Script belum diperbarui untuk fitur progres');
+    pgRows = j; pgIndeks(); pgMuat = true; pgPesan('');
+  }catch(e){ pgPesan('Gagal memuat: '+(e.message||'periksa koneksi')); }
+  pgIsiKegiatan(); pgIsiFilter(); renderProgres();
+}
+function pgIndeks(){
+  pgMap = {}; const names = new Set();
+  pgRows.forEach(r=>{ if(!r.kegiatan) return; names.add(r.kegiatan); if(r.key===PG_MARK) return; (pgMap[r.kegiatan] = pgMap[r.kegiatan] || {})[r.key] = r; });
+  pgKeg = [...names].sort();
+}
+function pgIsiKegiatan(){
+  const el = pgEl('pgKegiatan'), cur = el.value;
+  el.innerHTML = pgKeg.length ? pgKeg.map(k=>`<option>${usEsc(k)}</option>`).join('') : '<option value="">(belum ada kegiatan)</option>';
+  if(pgKeg.includes(cur)) el.value = cur;
+}
+function pgIsiFilter(){
+  const kecs = uniqueSorted(SLS_DATA.map(d=>d.nmkec)), kc = pgEl('pgKec').value;
+  pgEl('pgKec').innerHTML = '<option value="">Semua kecamatan</option>'+kecs.map(v=>`<option>${usEsc(v)}</option>`).join('');
+  if(kecs.includes(kc)) pgEl('pgKec').value = kc;
+  const dk = pgEl('pgKec').value, ds = uniqueSorted(SLS_DATA.filter(d=>!dk||d.nmkec===dk).map(d=>d.nmdesa)), dc = pgEl('pgDesa').value;
+  pgEl('pgDesa').innerHTML = '<option value="">Semua desa</option>'+ds.map(v=>`<option>${usEsc(v)}</option>`).join('');
+  if(ds.includes(dc)) pgEl('pgDesa').value = dc;
+}
+function pgStatusDari(keg, key){ const r = (pgMap[keg]||{})[key]; return r && r.status ? r.status : 'Belum'; }
+function pgPersen(n,d){ return d ? Math.round(n*1000/d)/10 : 0; }
+function renderProgres(){
+  const keg = pgEl('pgKegiatan').value;
+  const kec = pgEl('pgKec').value, desa = pgEl('pgDesa').value, st = pgEl('pgStatus').value, q = pgEl('pgCari').value.trim().toLowerCase();
+  const stats = pgEl('pgStats');
+  if(!keg){ stats.innerHTML=''; pgEl('pgRekapBody').innerHTML='<tr class="empty-row"><td colspan="6">Belum ada kegiatan. Admin dapat membuatnya dengan tombol "+ Kegiatan baru".</td></tr>'; pgEl('pgRekapFoot').innerHTML=''; pgEl('pgBody').innerHTML=''; pgEl('pgCount').textContent=''; return; }
+  // rekap seluruh kabupaten
+  const tot = {n:0,Selesai:0,Sedang:0,Belum:0};
+  SLS_DATA.forEach(r=>{ const s=pgStatusDari(keg,pgKey(r)); tot.n++; tot[s]++; });
+  const card = (n,l)=>`<div class="stat-card"><div class="num">${n}</div><div class="lbl">${l}</div></div>`;
+  stats.innerHTML = card(pgPersen(tot.Selesai,tot.n).toString().replace('.',',')+'%','Selesai ('+tot.Selesai+' dari '+tot.n+' SLS)')+card(tot.Sedang,'Sedang dikerjakan')+card(tot.Belum,'Belum dikerjakan');
+  // rekap per kecamatan, atau per desa bila kecamatan dipilih
+  const perDesa = !!kec;
+  const grup = {};
+  SLS_DATA.filter(r=>!kec||r.nmkec===kec).forEach(r=>{ const g = perDesa ? r.nmdesa : r.nmkec; const s=pgStatusDari(keg,pgKey(r)); const o=(grup[g]=grup[g]||{n:0,Selesai:0,Sedang:0,Belum:0}); o.n++; o[s]++; });
+  pgEl('pgRekapJudul').textContent = perDesa ? 'Rekap per desa — Kec. '+kec : 'Rekap per kecamatan (klik untuk memfilter)';
+  pgEl('pgRekapTable').querySelector('th').textContent = perDesa ? 'Desa' : 'Kecamatan';
+  const baris = Object.keys(grup).sort().map(g=>{ const o=grup[g], pr=pgPersen(o.Selesai,o.n);
+    return `<tr class="klik" data-g="${usEsc(g)}"><td><b>${usEsc(g)}</b></td><td>${o.n}</td><td>${o.Selesai}</td><td>${o.Sedang}</td><td>${o.Belum}</td><td><div style="display:flex;align-items:center;gap:8px;"><div class="pg-bar"><i style="width:${pr}%"></i></div><b>${String(pr).replace('.',',')}%</b></div></td></tr>`; });
+  pgEl('pgRekapBody').innerHTML = baris.join('');
+  const sub = Object.values(grup).reduce((a,o)=>({n:a.n+o.n,Selesai:a.Selesai+o.Selesai,Sedang:a.Sedang+o.Sedang,Belum:a.Belum+o.Belum}),{n:0,Selesai:0,Sedang:0,Belum:0});
+  pgEl('pgRekapFoot').innerHTML = `<tr><td>${perDesa?'TOTAL KECAMATAN':'TOTAL KABUPATEN'}</td><td>${sub.n}</td><td>${sub.Selesai}</td><td>${sub.Sedang}</td><td>${sub.Belum}</td><td>${String(pgPersen(sub.Selesai,sub.n)).replace('.',',')}%</td></tr>`;
+  // daftar SLS
+  const rows = pgFiltered();
+  pgEl('pgCount').textContent = `(${rows.length} dari ${SLS_DATA.length})`;
+  const BATAS = 400;
+  pgEl('pgBody').innerHTML = rows.slice(0,BATAS).map(r=>{
+    const key = pgKey(r), d = (pgMap[keg]||{})[key] || {}, s = d.status || 'Belum';
+    return `<tr><td><input type="checkbox" class="pg-cb" data-k="${usEsc(key)}" ${pgSel.has(key)?'checked':''}></td>
+      <td>${usEsc(r.nmkec)}</td><td>${usEsc(r.nmdesa)}</td><td>${usEsc(r.nmsls)}<br><small>${usEsc(pad(r.kdsls,4)+'-'+pad(r.kdsubsls,2))}</small></td>
+      <td><select class="pg-st ${s}" data-k="${usEsc(key)}">${['Belum','Sedang','Selesai'].map(x=>`<option ${x===s?'selected':''}>${x}</option>`).join('')}</select></td>
+      <td>${usEsc(d.petugas||'')}</td><td style="white-space:nowrap">${usEsc(d.tanggal||'')}</td><td>${usEsc(d.catatan||'')}</td></tr>`; }).join('')
+    + (rows.length>BATAS ? `<tr class="empty-row"><td colspan="8">Menampilkan ${BATAS} pertama. Persempit dengan filter kecamatan, desa, atau pencarian.</td></tr>` : (rows.length?'':'<tr class="empty-row"><td colspan="8">Tidak ada data.</td></tr>'));
+  pgUpdateBulk();
+}
+function pgFiltered(){
+  const keg = pgEl('pgKegiatan').value, kec = pgEl('pgKec').value, desa = pgEl('pgDesa').value, st = pgEl('pgStatus').value, q = pgEl('pgCari').value.trim().toLowerCase();
+  return SLS_DATA.filter(r=>{
+    if(kec && r.nmkec!==kec) return false; if(desa && r.nmdesa!==desa) return false;
+    const k = pgKey(r); if(st && pgStatusDari(keg,k)!==st) return false;
+    if(q){ const d=(pgMap[keg]||{})[k]||{}; if(![r.nmsls,r.nmdesa,r.nmkec,d.petugas,d.catatan].join(' ').toLowerCase().includes(q)) return false; }
+    return true; });
+}
+function pgUpdateBulk(){
+  const n = pgSel.size, b = pgEl('pgBulk');
+  b.style.display = n ? 'flex' : 'none';
+  pgEl('pgBulkN').textContent = n+' SLS dipilih';
+}
+async function pgSimpan(keys, status, extra){
+  const keg = pgEl('pgKegiatan').value; if(!keg){ pgPesan('Pilih atau buat kegiatan dahulu.'); return false; }
+  const data = Object.assign({ kegiatan:keg, keys, status }, extra||{});
+  try{
+    const r = await postApi({ sheet:'progres', action:'progres_set', token:authToken, data });
+    if(!r || r.success!==true){ if(r && r.authError) forceLogout(); throw new Error((r&&r.error)||'respons tidak dikenal (Apps Script belum diperbarui?)'); }
+    return true;
+  }catch(e){ pgPesan('Gagal menyimpan: '+(e.message||'periksa koneksi')); showToast('Gagal menyimpan progres','error'); return false; }
+}
+pgEl('pgKegiatan').addEventListener('change', ()=>{ pgSel.clear(); renderProgres(); });
+['pgStatus','pgDesa'].forEach(id=>pgEl(id).addEventListener('change', ()=>{ pgSel.clear(); renderProgres(); }));
+pgEl('pgKec').addEventListener('change', ()=>{ pgEl('pgDesa').value=''; pgSel.clear(); pgIsiFilter(); renderProgres(); });
+pgEl('pgCari').addEventListener('input', renderProgres);
+pgEl('pgRefresh').addEventListener('click', loadProgres);
+pgEl('pgRekapBody').addEventListener('click', e=>{
+  const tr = e.target.closest('tr.klik'); if(!tr) return;
+  const g = tr.dataset.g;
+  if(!pgEl('pgKec').value){ pgEl('pgKec').value = g; pgEl('pgDesa').value=''; pgIsiFilter(); }
+  else { pgEl('pgDesa').value = g; }
+  pgSel.clear(); renderProgres();
+});
+pgEl('pgBody').addEventListener('change', async e=>{
+  if(e.target.classList.contains('pg-cb')){ const k=e.target.dataset.k; if(e.target.checked) pgSel.add(k); else pgSel.delete(k); pgUpdateBulk(); return; }
+  if(e.target.classList.contains('pg-st')){
+    const k = e.target.dataset.k, s = e.target.value, keg = pgEl('pgKegiatan').value, lama = ((pgMap[keg]||{})[k]||{});
+    e.target.className = 'pg-st '+s;
+    const ok = await pgSimpan([k], s, { petugas: lama.petugas || currentUserName || '', tanggal: pgHariIni() });
+    if(ok){ (pgMap[keg] = pgMap[keg]||{})[k] = Object.assign({}, lama, {key:k,kegiatan:keg,status:s,petugas:lama.petugas||currentUserName||'',tanggal:pgHariIni()}); renderProgres(); showToast('Progres disimpan','success'); }
+    else loadProgres();
+  }
+});
+pgEl('pgPilihSemua').addEventListener('change', e=>{
+  const rows = pgFiltered();
+  if(e.target.checked) rows.forEach(r=>pgSel.add(pgKey(r))); else rows.forEach(r=>pgSel.delete(pgKey(r)));
+  renderProgres();
+});
+pgEl('pgBulkClear').addEventListener('click', ()=>{ pgSel.clear(); pgEl('pgPilihSemua').checked=false; renderProgres(); });
+pgEl('pgBulkApply').addEventListener('click', async ()=>{
+  const keys = [...pgSel]; if(!keys.length) return;
+  const s = pgEl('pgBulkStatus').value, keg = pgEl('pgKegiatan').value;
+  const petugas = pgEl('pgBulkPetugas').value.trim() || currentUserName || '', tgl = pgEl('pgBulkTgl').value || pgHariIni(), cat = pgEl('pgBulkCat').value.trim();
+  if(keys.length>800){ alert('Maksimal 800 SLS sekali terapkan.'); return; }
+  if(!confirm('Ubah '+keys.length+' SLS menjadi "'+s+'" untuk kegiatan "'+keg+'"?')) return;
+  const extra = { petugas, tanggal: tgl }; if(cat) extra.catatan = cat;
+  const btn = pgEl('pgBulkApply'); btn.disabled = true;
+  const ok = await pgSimpan(keys, s, extra);
+  btn.disabled = false;
+  if(ok){ showToast(keys.length+' SLS diperbarui','success'); pgSel.clear(); pgEl('pgPilihSemua').checked=false; pgEl('pgBulkCat').value=''; loadProgres(); }
+});
+pgEl('pgKegBaru').addEventListener('click', async ()=>{
+  const nm = (prompt('Nama kegiatan baru (mis. "Pemutakhiran MFD 2026-1" atau "Susenas Maret 2027"):')||'').trim();
+  if(!nm) return;
+  if(pgKeg.includes(nm)){ alert('Kegiatan itu sudah ada.'); return; }
+  const r = await postApi({ sheet:'progres', action:'progres_set', token:authToken, data:{ kegiatan:nm, keys:[PG_MARK], status:'Belum' } }).catch(e=>({success:false,error:e.message}));
+  if(!r || r.success!==true){ pgPesan('Gagal membuat kegiatan: '+((r&&r.error)||'')); return; }
+  pgKeg.push(nm); pgKeg.sort(); pgIsiKegiatan(); pgEl('pgKegiatan').value = nm; showToast('Kegiatan dibuat','success'); loadProgres().then(()=>{ pgEl('pgKegiatan').value = nm; renderProgres(); });
+});
+pgEl('pgCsv').addEventListener('click', ()=>{
+  const keg = pgEl('pgKegiatan').value; if(!keg){ alert('Pilih kegiatan dahulu.'); return; }
+  const rows = pgFiltered().map(r=>{ const d=(pgMap[keg]||{})[pgKey(r)]||{}; return [keg,r.nmkec,r.nmdesa,r.nmsls,pad(r.kdkec,3),pad(r.kddesa,3),pad(r.kdsls,4),pad(r.kdsubsls,2),d.status||'Belum',d.petugas||'',d.tanggal||'',d.catatan||'']; });
+  downloadCsv('progres_'+keg.replace(/[^\w\-]+/g,'_')+'.csv',['Kegiatan','Kecamatan','Desa','Dusun/SLS','Kd Kec','Kd Desa','Kd SLS','Kd Sub','Status','Petugas','Tanggal','Catatan'],rows);
+});
+setInterval(()=>{ if(currentRole!=='umum' && document.visibilityState==='visible' && pgEl('panel-progres').classList.contains('active')) loadProgres(); }, 120000);
+
 setInterval(()=>{ if(currentRole==='admin' && document.visibilityState==='visible') loadUsulan(); }, 180000);
 usSoalBaru();
 usFillKec();
