@@ -985,7 +985,18 @@
         <li><b>Admin</b>: ubah status dan catatan di kolom Status, <b>✏️ Edit</b> atau <b>🗑 Hapus</b> usulan, dan untuk usulan berstatus Diterima tekan <b>⚙ Terapkan ke data</b> (membuka formulir SLS yang sudah terisi untuk ditinjau). Tombol <b>Ekspor Daftar PSLS (Diterima)</b> menghasilkan Excel format formulir BPS, A4 landscape, satu lembar per desa. Pilihan lapisan <b>Usulan perubahan</b> di peta menampilkan titik usulan berwarna menurut status.</li>
         <li><b>Foto lampiran:</b> tekan <b>📷 Ambil / pilih foto</b> (maksimal 3) untuk memotret patok, sketsa batas, atau kondisi lapangan. Foto diperkecil otomatis, disimpan di Google Drive, dan <b>hanya Admin yang bisa melihatnya</b> (lewat tautan 📷 pada usulan).</li>
         <li>Kalau tidak ada sinyal saat menekan Kirim, usulan <b>disimpan di HP</b> dan dikirim otomatis begitu internet kembali (muncul tulisan ⏳ di bawah tombol Kirim). Isian <b>Kegiatan terkait</b> dan <b>Tautan foto/dokumen</b> membantu Admin; filter Kegiatan dan Periode MFD memisahkan usulan antar kegiatan dan semester.</li>
-        <li><b>Survei tanpa peta:</b> tekan <b>✏️ Gambar / rekam batas</b> pada formulir. Pilih <b>🥾 Rekam GPS</b> lalu berjalan menyusuri batas (biarkan layar menyala), atau <b>👆 Ketuk di peta</b> untuk menandai titik sudut. Garis abu-abu adalah batas resmi sebagai acuan. Pilih bentuk garis atau poligon, lalu <b>Pakai gambar ini</b> dan kirim usulan. Admin dapat melihatnya di peta dan mengunduh semuanya sebagai GeoJSON.</li>
+        <li><b>Survei tanpa peta:</b> tekan <b>✏️ Gambar / rekam batas</b> pada formulir. Garis putih adalah batas resmi sebagai acuan. Alat yang tersedia:
+          <ul>
+            <li><b>🥾 Rekam GPS</b>: berjalan menyusuri batas dengan layar menyala. Titik dengan sinyal lemah (di atas 30 m) tidak dicatat.</li>
+            <li><b>👆 Ketuk di peta</b>: menandai titik sudut satu per satu. Titik dekat garis putih menempel otomatis bila <b>Tempel ke batas resmi</b> dicentang.</li>
+            <li><b>📑 Mulai dari batas resmi</b>: pilih Dusun/SLS, Desa, atau Kecamatan, lalu <b>Muat sebagai awal</b> untuk menyalin batasnya sebagai poligon yang bisa diubah.</li>
+            <li><b>📋 Salin batas resmi</b>: ketuk titik awal lalu titik akhir pada garis putih untuk menyalin bagian batas yang tidak berubah. Salah sisi? Klik <b>⇄ Sisi sebaliknya</b>.</li>
+            <li><b>🛠 Ubah titik</b>: geser titik, ketuk titik untuk menghapus, ketuk garis untuk menambah titik.</li>
+            <li><b>✂ Potong antara 2 titik</b>: ketuk dua titik, titik di antaranya dihapus (sisi terpendek).</li>
+            <li><b>↶ Urungkan titik</b>: membatalkan langkah terakhir apa pun, sampai 60 langkah.</li>
+            <li><b>✔ Selesai menggambar</b> menutup poligon. Isi <b>Tulisan pada gambar</b> (kode SLS atau nama) bila perlu, lalu <b>Pakai gambar ini</b> dan kirim usulan.</li>
+          </ul>
+          Admin dapat melihat gambar di peta dan mengunduh semuanya sebagai GeoJSON.</li>
         <li>Pada pencarian SLS, mengetik nama lama seperti <i>Botto Kuang</i> atau <i>Pedunian</i> menampilkan dusun tujuan penggabungannya. Tanda <b>⚠ Titik di luar batas</b> berarti koordinat berada di luar poligon SLS-nya.</li>
       </ul>
       <h4>📋 Progres Kegiatan (login petugas atau Admin)</h4>
@@ -1045,15 +1056,30 @@
 <div class="modal-overlay" id="bdModal" style="display:none;">
   <div class="modal-box" style="max-width:720px;">
     <h3>✏️ Gambar batas wilayah</h3>
-    <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">Pilih <b>Rekam GPS</b> lalu berjalan menyusuri batas, atau <b>Ketuk di peta</b> untuk menandai titik sudut batas. Garis abu-abu adalah batas resmi sebagai acuan.</p>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">Pilih <b>Rekam GPS</b> lalu berjalan menyusuri batas, atau <b>Ketuk di peta</b> untuk menandai titik sudut batas. Garis putih adalah batas resmi sebagai acuan. Setelah semua titik ditandai, klik <b>✔ Selesai menggambar</b> (poligon otomatis menutup), isi tulisan bila perlu, lalu <b>Pakai gambar ini</b>.<br><b>Bagian batas yang tidak berubah:</b> klik <b>📋 Salin batas resmi</b>, ketuk titik awal lalu titik akhir pada garis putih, dan potongan batas resmi di antaranya otomatis ditambahkan (tanpa garis tumpang tindih). Jika arahnya salah sisi, klik <b>⇄ Sisi sebaliknya</b>. Dengan <b>Tempel ke batas resmi</b> aktif, titik yang diketuk dekat garis putih menempel tepat di garis itu.</p>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
       <button type="button" class="btn outline" id="bdModeTap">👆 Ketuk di peta</button>
       <button type="button" class="btn outline" id="bdModeGps">🥾 Rekam GPS</button>
       <select id="bdShape" style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;"><option value="garis">Bentuk: garis batas</option><option value="poligon">Bentuk: poligon wilayah</option></select>
       <button type="button" class="btn outline" id="bdUndo">↶ Urungkan titik</button>
       <button type="button" class="btn outline" id="bdClear">Hapus semua</button>
+      <button type="button" class="btn outline" id="bdCopyBtn" title="Salin sebagian batas resmi yang tidak berubah">📋 Salin batas resmi</button>
+      <button type="button" class="btn outline" id="bdSwapBtn" style="display:none;" title="Ambil sisi sebaliknya dari batas resmi">⇄ Sisi sebaliknya</button>
+      <label style="display:flex;align-items:center;gap:4px;font-size:12px;"><input type="checkbox" id="bdSnap" checked> Tempel ke batas resmi</label>
+      <button type="button" class="btn" id="bdDone" style="background:#16a34a;border-color:#16a34a;">✔ Selesai menggambar</button>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;padding:7px 8px;background:#f4f8fb;border:1px solid var(--line);border-radius:5px;">
+      <b style="font-size:12px;">Mulai dari batas resmi:</b>
+      <select id="bdLevel" style="padding:5px 7px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;"><option value="sls">Dusun/SLS</option><option value="desa">Desa</option><option value="kec">Kecamatan</option></select>
+      <select id="bdNama" style="padding:5px 7px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;max-width:260px;"></select>
+      <button type="button" class="btn outline" id="bdLoadRef" style="padding:5px 9px;">📑 Muat sebagai awal</button>
+      <span style="flex-basis:100%;"></span>
+      <button type="button" class="btn outline" id="bdEditBtn" style="padding:5px 9px;" title="Geser titik, ketuk titik untuk menghapus, ketuk garis untuk menambah titik">🛠 Ubah titik</button>
+      <button type="button" class="btn outline" id="bdCutBtn" style="padding:5px 9px;" title="Hapus bagian di antara dua titik">✂ Potong antara 2 titik</button>
+      <span id="bdEditHint" style="font-size:12px;color:var(--muted);"></span>
     </div>
     <div id="bdMap" style="height:340px;border-radius:6px;overflow:hidden;border:1px solid var(--line);"></div>
+    <label style="display:block;font-size:12px;font-weight:700;margin-top:8px;">Tulisan pada gambar (kode SLS atau nama, opsional)<input type="text" id="bdLabel" maxlength="60" placeholder="mis. 0005-00 Dusun Barani Baru" style="width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:4px;font-weight:400;"></label>
     <div id="bdStatus" style="font-size:12.5px;margin:8px 0;min-height:18px;"></div>
     <div class="modal-actions"><button class="btn outline" id="bdCancel">Batal</button><button class="btn" id="bdSave">Pakai gambar ini</button></div>
   </div>
@@ -2959,7 +2985,7 @@ function addExtraLayerToggles(map, containerId, section){
     {key:'jalan',  label:'Jalan (kabupaten, kecamatan, desa)', color:'#e4572e', layers:['jalan-peta-line']},
     {key:'kdesa',  label:'Kantor Desa/Kelurahan', color:'#d62828', layers:['kantor-desa-circle','kantor-desa-label']},
     {key:'kkec',   label:'Kantor Kecamatan', color:'#0b3d91', layers:['kantor-kec-circle','kantor-kec-label']},
-    {key:'usulan', label:'Usulan perubahan (🟠 baru · 🔵 diproses · 🟢 diterima)', color:'#f59e0b', layers:['usulan-peta-circle','usulan-batas-fill','usulan-batas-line']}
+    {key:'usulan', label:'Usulan perubahan (🟠 baru · 🔵 diproses · 🟢 diterima)', color:'#f59e0b', layers:['usulan-peta-circle','usulan-batas-fill','usulan-batas-line','usulan-batas-label']}
   ];
   groups.forEach(g=>{ extraVisible[containerId+'|'+g.key] = false; });
   function applyVisibility(){
@@ -5643,6 +5669,7 @@ function ensureUsulanLayer(map){
     map.addSource('usulan-batas', {type:'geojson', data:usGeoBatas()});
     map.addLayer({ id:'usulan-batas-fill', type:'fill', source:'usulan-batas', filter:['==',['geometry-type'],'Polygon'], layout:{visibility:'none'}, paint:{'fill-color':['match',['get','status'],'Baru','#f59e0b','Diproses','#2563eb','Diterima','#16a34a','Ditolak','#9ca3af','#f59e0b'],'fill-opacity':0.2} });
     map.addLayer({ id:'usulan-batas-line', type:'line', source:'usulan-batas', layout:{visibility:'none'}, paint:{'line-color':['match',['get','status'],'Baru','#f59e0b','Diproses','#2563eb','Diterima','#16a34a','Ditolak','#9ca3af','#f59e0b'],'line-width':3,'line-dasharray':[2,1.2]} });
+    map.addLayer({ id:'usulan-batas-label', type:'symbol', source:'usulan-batas', filter:['has','label'], layout:{visibility:'none','text-field':['get','label'],'text-font':['Noto Sans Bold'],'text-size':12.5,'text-max-width':10}, paint:{'text-color':'#1f2937','text-halo-color':'#ffffff','text-halo-width':2} });
     map.on('mouseenter','usulan-peta-circle',()=>{ map.getCanvas().style.cursor='pointer'; });
     map.on('mouseleave','usulan-peta-circle',()=>{ map.getCanvas().style.cursor=''; });
   }
@@ -5994,7 +6021,7 @@ function usSetGeom(f){
   usEl('usBatasHapus').style.display = usGeom ? '' : 'none';
   usEl('usBatasBtn').textContent = usGeom ? '✏️ Ubah gambar batas' : '✏️ Gambar / rekam batas';
 }
-var bdMap=null, bdPts=[], bdAcc=[], bdSrc=new Set(), bdMode='tap', bdWatch=null, bdWake=null, bdFix=null, bdMeMarker=null;
+var bdDone=false, bdMap=null, bdPts=[], bdAcc=[], bdSrc=new Set(), bdMode='tap', bdWatch=null, bdWake=null, bdFix=null, bdMeMarker=null;
 function bdHav(a,b){ const R=6371000, rad=x=>x*Math.PI/180, dLa=rad(b[1]-a[1]), dLo=rad(b[0]-a[0]);
   const h=Math.sin(dLa/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
 function bdSaveDraft(){ try{ localStorage.setItem('us_batas_draft', JSON.stringify({pts:bdPts,acc:bdAcc,src:[...bdSrc],shape:usEl('bdShape').value,t:Date.now()})); }catch(e){} }
@@ -6010,7 +6037,8 @@ function bdEnsureLayers(){
     bdMap.addSource('bd-draw',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     bdMap.addLayer({id:'bd-fill',type:'fill',source:'bd-draw',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#d6336c','fill-opacity':0.18}});
     bdMap.addLayer({id:'bd-line',type:'line',source:'bd-draw',filter:['!=',['geometry-type'],'Point'],paint:{'line-color':'#d6336c','line-width':3.5}});
-    bdMap.addLayer({id:'bd-pts',type:'circle',source:'bd-draw',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':5,'circle-color':'#fff','circle-stroke-width':2.5,'circle-stroke-color':'#d6336c'}});
+    bdMap.addLayer({id:'bd-pts',type:'circle',source:'bd-draw',filter:['all',['==',['geometry-type'],'Point'],['!',['has','label']]],paint:{'circle-radius':5,'circle-color':['case',['==',['get','sel'],1],'#16a34a','#fff'],'circle-stroke-width':2.5,'circle-stroke-color':'#d6336c'}});
+    bdMap.addLayer({id:'bd-label',type:'symbol',source:'bd-draw',filter:['has','label'],layout:{'text-field':['get','label'],'text-font':['Noto Sans Bold'],'text-size':14,'text-allow-overlap':true},paint:{'text-color':'#ffffff','text-halo-color':'#d6336c','text-halo-width':2.2}});
   }
   bdRefresh();
 }
@@ -6019,11 +6047,13 @@ function bdRefresh(){
   if(bdMap && bdMap.getSource('bd-draw')){
     const f=[]; const poly = usEl('bdShape').value==='poligon';
     if(bdPts.length>=2) f.push({type:'Feature',properties:{},geometry: (poly&&bdPts.length>=3)?{type:'Polygon',coordinates:[[...bdPts,bdPts[0]]]}:{type:'LineString',coordinates:bdPts}});
-    bdPts.forEach(p=>f.push({type:'Feature',properties:{},geometry:{type:'Point',coordinates:p}}));
+    bdPts.forEach((p,ix)=>f.push({type:'Feature',properties:{sel:(ix===bdCutA?1:0)},geometry:{type:'Point',coordinates:p}}));
+    const lb = usEl('bdLabel').value.trim();
+    if(lb && bdPts.length){ const xs=bdPts.map(p=>p[0]), ys=bdPts.map(p=>p[1]); f.push({type:'Feature',properties:{label:lb},geometry:{type:'Point',coordinates:[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2]}}); }
     bdMap.getSource('bd-draw').setData({type:'FeatureCollection',features:f});
   }
   const L=bdLenM(), km = L>=1000 ? (L/1000).toFixed(2).replace('.',',')+' km' : Math.round(L)+' m';
-  usEl('bdStatus').innerHTML = (bdWatch!==null ? '🔴 <b>Merekam GPS</b> · ' : '')+bdPts.length+' titik · panjang '+km
+  usEl('bdStatus').innerHTML = (bdDone ? '✅ <b>Selesai</b> · ' : '')+(bdWatch!==null ? '🔴 <b>Merekam GPS</b> · ' : '')+bdPts.length+' titik · panjang '+km
     + (bdFix!=null ? ' · akurasi GPS saat ini ±'+Math.round(bdFix)+' m'+(bdFix>30?' <b style="color:#b3261e">(sinyal lemah, titik tidak dicatat)</b>':'') : '')
     + (bdWatch!==null ? '<br><small>Biarkan layar menyala dan halaman ini terbuka sambil berjalan.</small>' : '');
 }
@@ -6032,7 +6062,7 @@ function bdStopGps(){
   if(bdWake){ try{ bdWake.release(); }catch(e){} bdWake=null; }
   usEl('bdModeGps').textContent = '🥾 Rekam GPS'; bdRefresh();
 }
-async function bdStartGps(){
+async function bdStartGps(){ bdDone=false; bdPush();
   if(!navigator.geolocation){ showToast('Perangkat tidak mendukung GPS.','error'); return; }
   try{ if(navigator.wakeLock) bdWake = await navigator.wakeLock.request('screen'); }catch(e){}
   usEl('bdModeGps').textContent = '⏹ Selesai merekam';
@@ -6049,7 +6079,7 @@ async function bdStartGps(){
 }
 function bdOpen(){
   usEl('bdModal').style.display='flex';
-  bdPts = []; bdAcc = []; bdSrc = new Set(); bdFix = null;
+  bdPts = []; bdAcc = []; bdSrc = new Set(); bdFix = null; bdDone = false; bdSegs=[]; bdHist=[]; bdEdit='off'; bdCutA=-1; usEl('bdEditBtn').classList.add('outline'); usEl('bdCutBtn').classList.add('outline'); usEl('bdEditHint').textContent=''; bdRefList(); bdLastSeg=null; bdCopyReset(); usEl('bdSwapBtn').style.display='none'; usEl('bdLabel').value = (usGeom && usGeom.properties && usGeom.properties.label) || '';
   if(usGeom){ try{ const g=usGeom.geometry; bdPts = (g.type==='Polygon'? g.coordinates[0].slice(0,-1) : g.coordinates).slice(); usEl('bdShape').value = g.type==='Polygon'?'poligon':'garis'; bdSrc = new Set([ (usGeom.properties&&usGeom.properties.sumber)||'peta' ]); }catch(e){} }
   else { try{ const d=JSON.parse(localStorage.getItem('us_batas_draft')||'null'); if(d && d.pts && d.pts.length && confirm('Ada rekaman batas yang belum terkirim ('+d.pts.length+' titik). Lanjutkan rekaman itu?')){ bdPts=d.pts; bdAcc=d.acc||[]; bdSrc=new Set(d.src||[]); usEl('bdShape').value=d.shape||'garis'; } }catch(e){} }
   if(typeof maplibregl==='undefined'){ usEl('bdStatus').textContent='Peta tidak termuat (periksa internet). Rekam GPS tetap bisa dipakai setelah peta termuat.'; return; }
@@ -6058,9 +6088,18 @@ function bdOpen(){
     bdMap.addControl(new maplibregl.NavigationControl({showCompass:true}),'top-left');
     try{ addSatelliteToggle(bdMap,'bdMap'); }catch(e){}
     bdMap.on('load', bdEnsureLayers); bdMap.on('styledata', ()=>{ try{ bdEnsureLayers(); }catch(e){} });
+    bdMap.on('mousedown', bdDragStart); bdMap.on('touchstart', bdDragStart);
+    bdMap.on('mousemove', bdDragMove); bdMap.on('touchmove', bdDragMove);
+    bdMap.on('mouseup', bdDragEnd); bdMap.on('touchend', bdDragEnd);
     bdMap.on('click', e=>{
       if(bdWatch!==null) return; // saat merekam GPS, ketukan tidak menambah titik
-      bdPts.push([e.lngLat.lng,e.lngLat.lat]); bdSrc.add('peta'); bdSaveDraft(); bdRefresh();
+      if(bdCopyStep){ bdCopyClick(e); return; }
+      if(bdEdit!=='off'){ bdEditClick(e); return; }
+      if(bdDone){ showToast('Gambar sudah ditandai selesai. Klik "Ketuk di peta" untuk menambah titik lagi.','info'); return; }
+      bdPush();
+      let pt=[e.lngLat.lng,e.lngLat.lat];
+      if(usEl('bdSnap').checked){ const h=bdNearestRef(e.lngLat); if(h){ pt=h.np.geometry.coordinates.slice(); } }
+      bdPts.push(pt); bdSrc.add('peta'); bdSaveDraft(); bdRefresh();
     });
   }
   setTimeout(()=>{ bdMap.resize(); bdEnsureLayers();
@@ -6075,6 +6114,7 @@ function bdBuild(){
   let geom = poly ? {type:'Polygon',coordinates:[[...bdPts,bdPts[0]]]} : {type:'LineString',coordinates:bdPts};
   let f = {type:'Feature',properties:{},geometry:geom};
   try{ if(typeof turf!=='undefined' && bdPts.length>400){ f = turf.simplify(f,{tolerance:0.000006,highQuality:false}); } }catch(e){}
+  try{ [0.00002,0.00005,0.0001].forEach(t=>{ if(typeof turf!=='undefined' && JSON.stringify(f).length>36000){ f = turf.simplify(f,{tolerance:t,highQuality:false}); } }); }catch(e){}
   const pts = poly ? f.geometry.coordinates[0].length-1 : f.geometry.coordinates.length;
   const rd = a=>Array.isArray(a[0]) ? a.map(rd) : [Math.round(a[0]*1e6)/1e6, Math.round(a[1]*1e6)/1e6];
   f.geometry.coordinates = rd(f.geometry.coordinates);
@@ -6082,17 +6122,226 @@ function bdBuild(){
   const pr = { sumber:src, n:pts, waktu:new Date().toISOString() };
   if(bdAcc.length) pr.akurasi_m = Math.round(bdAcc.reduce((a,b)=>a+b,0)/bdAcc.length);
   try{ if(typeof turf!=='undefined'){ if(poly) pr.luas_m2 = Math.round(turf.area(f)); else pr.panjang_m = Math.round(turf.length(f,{units:'kilometers'})*1000); } }catch(e){}
+  const lbl = usEl('bdLabel').value.trim(); if(lbl) pr.label = lbl.slice(0,60);
   f.properties = pr;
   if(JSON.stringify(f).length > 40000){ showToast('Gambar terlalu rumit (terlalu banyak titik). Sederhanakan atau bagi menjadi beberapa usulan.','error'); return null; }
   return f;
 }
+
+/* ---------- SALIN / TEMPEL KE BATAS RESMI ---------- */
+var bdCopyStep = 0, bdCopyA = null, bdCopyMarker = null, bdSegs = [], bdLastSeg = null;
+function bdTolDeg(){ const z=bdMap?bdMap.getZoom():12, lat=bdMap?bdMap.getCenter().lat:-3.5; return (156543*Math.cos(lat*Math.PI/180)/Math.pow(2,z))*12/111320; }
+function bdRingsOf(f){
+  const g=f.geometry; if(!g) return [];
+  if(g.type==='Polygon') return g.coordinates;
+  if(g.type==='MultiPolygon') return [].concat.apply([], g.coordinates);
+  return [];
+}
+// cari titik terdekat pada cincin batas resmi (opsional dibatasi ke satu cincin)
+function bdNearestRef(lngLat, onlyRing){
+  if(typeof turf==='undefined') return null;
+  const tol = bdTolDeg(), pt = turf.point([lngLat.lng,lngLat.lat]);
+  const near = (ring)=>{ try{ const r=turf.nearestPointOnLine(turf.lineString(ring), pt, {units:'meters'}); return r; }catch(e){ return null; } };
+  if(onlyRing){ const r=near(onlyRing); if(r && r.properties.dist <= tol*111320) return {ring:onlyRing, np:r}; return null; }
+  const feats = (typeof slsBoundaryData!=='undefined' && slsBoundaryData && slsBoundaryData.features) || [];
+  let best=null;
+  for(const f of feats){
+    const g=f.geometry; if(!g) continue;
+    if(!f._bb){ try{ f._bb=turf.bbox(f); }catch(e){ continue; } }
+    const b=f._bb; if(lngLat.lng<b[0]-tol||lngLat.lng>b[2]+tol||lngLat.lat<b[1]-tol||lngLat.lat>b[3]+tol) continue;
+    for(const ring of bdRingsOf(f)){
+      const r=near(ring); if(!r) continue;
+      if(r.properties.dist <= tol*111320 && (!best || r.properties.dist < best.np.properties.dist)) best={ring, np:r};
+    }
+  }
+  return best;
+}
+function bdFwd(ring, a, b){ // dari a ke b searah cincin; a,b = hasil nearestPointOnLine
+  const ia=a.properties.index, ib=b.properties.index, n=ring.length;
+  const direct = ia<ib || (ia===ib && a.properties.location<=b.properties.location);
+  const out=[a.geometry.coordinates];
+  if(direct){ for(let i=ia+1;i<=ib;i++) out.push(ring[i]); }
+  else { for(let i=ia+1;i<n;i++) out.push(ring[i]); for(let i=1;i<=ib;i++) out.push(ring[i]); }
+  out.push(b.geometry.coordinates);
+  return out.filter((c,i)=>i===0||c[0]!==out[i-1][0]||c[1]!==out[i-1][1]);
+}
+function bdLen(c){ try{ return turf.length(turf.lineString(c),{units:'meters'}); }catch(e){ return 0; } }
+function bdCopyReset(){ bdCopyStep=0; bdCopyA=null; if(bdCopyMarker){ bdCopyMarker.remove(); bdCopyMarker=null; } const b=usEl('bdCopyBtn'); b.textContent='📋 Salin batas resmi'; b.classList.add('outline'); if(bdMap) bdMap.getCanvas().style.cursor=''; }
+function bdCopyClick(e){
+  if(bdCopyStep===1){
+    const h=bdNearestRef(e.lngLat);
+    if(!h){ showToast('Ketuk tepat pada garis putih batas resmi (zoom lebih dekat bila perlu).','error'); return; }
+    bdCopyA=h; bdCopyStep=2;
+    if(bdCopyMarker) bdCopyMarker.remove();
+    bdCopyMarker=new maplibregl.Marker({color:'#16a34a'}).setLngLat(h.np.geometry.coordinates).addTo(bdMap);
+    usEl('bdCopyBtn').textContent='📋 Ketuk titik AKHIR pada garis putih…';
+    showToast('Titik awal ditandai. Sekarang ketuk titik akhir pada garis yang sama.','info');
+    return;
+  }
+  if(bdCopyStep===2){
+    const h=bdNearestRef(e.lngLat, bdCopyA.ring);
+    if(!h){ showToast('Titik akhir harus pada garis batas yang sama dengan titik awal.','error'); return; }
+    const ring=bdCopyA.ring, a=bdCopyA.np, b=h.np;
+    const f1=bdFwd(ring,a,b), f2=bdFwd(ring,b,a).reverse();
+    const l1=bdLen(f1), l2=bdLen(f2);
+    const pri = l1<=l2 ? f1 : f2, alt = l1<=l2 ? f2 : f1;
+    bdInsertSeg(pri, alt);
+    bdCopyReset();
+    return;
+  }
+}
+function bdInsertSeg(seg, alt){
+  bdPush();
+  const last = bdPts[bdPts.length-1];
+  let c = seg.slice();
+  if(last && Math.abs(last[0]-c[0][0])<1e-9 && Math.abs(last[1]-c[0][1])<1e-9) c.shift();
+  bdPts.push.apply(bdPts, c); for(let i=0;i<c.length;i++) bdAcc.push(null);
+  bdSegs.push({end:bdPts.length, n:c.length});
+  bdLastSeg = {end:bdPts.length, n:c.length, alt:alt};
+  usEl('bdSwapBtn').style.display='';
+  bdSaveDraft(); bdRefresh();
+  showToast('Potongan batas resmi ('+c.length+' titik, '+Math.round(bdLen(seg))+' m) ditambahkan. Salah sisi? Klik "⇄ Sisi sebaliknya".','success');
+}
+usEl('bdCopyBtn').addEventListener('click', ()=>{
+  if(bdCopyStep){ bdCopyReset(); return; }
+  if(bdWatch!==null) bdStopGps();
+  bdDone=false; bdCopyStep=1;
+  const b=usEl('bdCopyBtn'); b.textContent='📋 Ketuk titik AWAL pada garis putih…'; b.classList.remove('outline');
+  if(bdMap) bdMap.getCanvas().style.cursor='crosshair';
+});
+usEl('bdSwapBtn').addEventListener('click', ()=>{
+  const s=bdLastSeg; if(!s || bdPts.length!==s.end){ showToast('Hanya potongan terakhir yang bisa dibalik.','error'); return; }
+  const removed=bdPts.slice(bdPts.length-s.n);
+  bdPts.splice(bdPts.length-s.n, s.n); bdAcc.length=bdPts.length; bdSegs.pop();
+  const alt=s.alt; bdLastSeg=null;
+  const first=alt, last=bdPts[bdPts.length-1];
+  let c=first.slice(); if(last && Math.abs(last[0]-c[0][0])<1e-9 && Math.abs(last[1]-c[0][1])<1e-9) c.shift();
+  bdPts.push.apply(bdPts,c); for(let i=0;i<c.length;i++) bdAcc.push(null);
+  bdSegs.push({end:bdPts.length,n:c.length});
+  bdLastSeg={end:bdPts.length,n:c.length,alt:removed};
+  usEl('bdSwapBtn').style.display='';
+  bdSaveDraft(); bdRefresh(); showToast('Sisi sebaliknya dipakai.','success');
+});
+
+/* ---------- MULAI DARI BATAS RESMI, UBAH TITIK, POTONG ---------- */
+var bdHist=[], bdEdit='off', bdCutA=-1, bdDrag=null, bdJustDragged=0, bdUnionCache={};
+function bdPush(){ bdHist.push(JSON.stringify({p:bdPts,a:bdAcc,s:[...bdSrc],sh:usEl('bdShape').value})); if(bdHist.length>60) bdHist.shift(); }
+function bdPop(){ const h=bdHist.pop(); if(!h) return false; const o=JSON.parse(h); bdPts=o.p; bdAcc=o.a; bdSrc=new Set(o.s); usEl('bdShape').value=o.sh; bdDone=false; usEl('bdSwapBtn').style.display='none'; bdLastSeg=null; return true; }
+function bdSetEdit(m){
+  bdEdit = (bdEdit===m) ? 'off' : m; bdCutA=-1;
+  if(bdEdit!=='off'){ bdCopyReset(); if(bdWatch!==null) bdStopGps(); bdDone=false; }
+  usEl('bdEditBtn').classList.toggle('outline', bdEdit!=='edit'); usEl('bdCutBtn').classList.toggle('outline', bdEdit!=='cut');
+  usEl('bdEditHint').textContent = bdEdit==='edit' ? 'Geser titik untuk memindahkan · ketuk titik untuk menghapus · ketuk garis untuk menambah titik.' : bdEdit==='cut' ? 'Ketuk titik pertama, lalu titik kedua; titik di antaranya dihapus (sisi terpendek).' : '';
+  try{ if(bdMap && bdMap.getLayer('bd-pts')) bdMap.setPaintProperty('bd-pts','circle-radius', bdEdit!=='off'?8:5); }catch(e){}
+  bdRefresh();
+}
+function bdHitVertex(point){
+  let best=-1, bd=1e9;
+  for(let i=0;i<bdPts.length;i++){ const q=bdMap.project(bdPts[i]); const d=Math.hypot(q.x-point.x,q.y-point.y); if(d<bd){ bd=d; best=i; } }
+  return bd<=16 ? best : -1;
+}
+function bdEditClick(e){
+  if(Date.now()-bdJustDragged<350) return;
+  const i=bdHitVertex(e.point);
+  if(bdEdit==='cut'){
+    if(i<0){ showToast('Ketuk tepat pada sebuah titik.','error'); return; }
+    if(bdCutA<0){ bdCutA=i; bdRefresh(); return; }
+    if(i===bdCutA){ bdCutA=-1; bdRefresh(); return; }
+    const a=Math.min(bdCutA,i), b=Math.max(bdCutA,i), n=bdPts.length, poly=usEl('bdShape').value==='poligon';
+    const inner=[]; for(let k=a+1;k<b;k++) inner.push(k);
+    let rem=inner;
+    if(poly){ const outer=[]; for(let k=b+1;k<n;k++) outer.push(k); for(let k=0;k<a;k++) outer.push(k); if(outer.length && (!inner.length || bdLen(outer.map(k=>bdPts[k])) < bdLen(inner.map(k=>bdPts[k])))) rem=outer; }
+    bdCutA=-1;
+    if(!rem.length){ showToast('Tidak ada titik di antara kedua titik itu.','error'); bdRefresh(); return; }
+    bdPush(); const set=new Set(rem); bdPts=bdPts.filter((_,k)=>!set.has(k)); bdAcc=[]; 
+    bdSaveDraft(); bdRefresh(); showToast(rem.length+' titik dihapus. Ketuk garis di antara kedua titik (mode Ubah titik) untuk menambah titik baru.','success'); return;
+  }
+  // mode ubah titik
+  if(i>=0){ if(bdPts.length<=2){ showToast('Minimal 2 titik tersisa.','error'); return; } bdPush(); bdPts.splice(i,1); bdAcc=[]; bdSaveDraft(); bdRefresh(); return; }
+  if(bdPts.length<2||typeof turf==='undefined') return;
+  const poly=usEl('bdShape').value==='poligon', line=(poly&&bdPts.length>=3)?[...bdPts,bdPts[0]]:bdPts;
+  try{
+    const np=turf.nearestPointOnLine(turf.lineString(line), turf.point([e.lngLat.lng,e.lngLat.lat]), {units:'meters'});
+    if(np.properties.dist <= bdTolDeg()*111320){ bdPush(); bdPts.splice(np.properties.index+1,0,np.geometry.coordinates); bdAcc=[]; bdSaveDraft(); bdRefresh(); }
+  }catch(er){}
+}
+function bdDragStart(e){
+  if(bdEdit!=='edit'||!bdMap) return;
+  const pt = e.point || (e.points&&e.points[0]); if(!pt) return;
+  const i=bdHitVertex(pt); if(i<0) return;
+  e.preventDefault(); bdMap.dragPan.disable();
+  bdDrag={i,moved:false,pushed:false};
+}
+function bdDragMove(e){
+  if(!bdDrag) return;
+  if(!bdDrag.pushed){ bdPush(); bdDrag.pushed=true; }
+  bdDrag.moved=true; bdPts[bdDrag.i]=[e.lngLat.lng,e.lngLat.lat]; bdRefresh();
+}
+function bdDragEnd(e){
+  if(!bdDrag) return;
+  const d=bdDrag; bdDrag=null; bdMap.dragPan.enable();
+  if(d.moved){
+    if(usEl('bdSnap').checked && e && e.lngLat){ const h=bdNearestRef(e.lngLat); if(h) bdPts[d.i]=h.np.geometry.coordinates.slice(); }
+    bdAcc=[]; bdSaveDraft(); bdRefresh(); bdJustDragged=Date.now();
+  }
+}
+function bdRingBest(g){
+  // ambil cincin luar poligon terbesar dari Polygon/MultiPolygon
+  const polys = g.type==='Polygon' ? [g.coordinates] : g.coordinates;
+  let best=null, ba=-1;
+  polys.forEach(pc=>{ const a=turf.area({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[pc[0]]}}); if(a>ba){ ba=a; best=pc; } });
+  return {ring:best[0], parts:polys.length, holes:best.length-1};
+}
+function bdRefList(){
+  const lvl=usEl('bdLevel').value, feats=(typeof slsBoundaryData!=='undefined'&&slsBoundaryData&&slsBoundaryData.features)||[], m=new Map();
+  feats.forEach(f=>{ const p=f.properties||{}; let k,l,g;
+    if(lvl==='sls'){ k=p.idsubsls; l=(p.nmsls||'')+' ('+(p.kdsls||'')+'-'+(p.kdsubsls||'')+')'; g=p.nmkec+' / '+p.nmdesa; }
+    else if(lvl==='desa'){ k=p.iddesa; l=p.nmdesa; g='Kec. '+p.nmkec; }
+    else { k=p.kode_kec||p.kdkec; l='Kec. '+p.nmkec; g='Kecamatan'; }
+    if(!k||m.has(k)) return; m.set(k,{k,l,g}); });
+  const groups={}; [...m.values()].forEach(o=>{ (groups[o.g]=groups[o.g]||[]).push(o); });
+  usEl('bdNama').innerHTML = Object.keys(groups).sort().map(g=>'<optgroup label="'+usEsc(g)+'">'+groups[g].sort((a,b)=>a.l.localeCompare(b.l)).map(o=>'<option value="'+usEsc(o.k)+'">'+usEsc(o.l)+'</option>').join('')+'</optgroup>').join('');
+}
+function bdLoadRefGo(){
+  if(typeof turf==='undefined'){ showToast('Pustaka peta (turf) belum termuat.','error'); return; }
+  const lvl=usEl('bdLevel').value, key=usEl('bdNama').value; if(!key) return;
+  const feats=slsBoundaryData.features, fld = lvl==='sls'?'idsubsls':(lvl==='desa'?'iddesa':'kode_kec');
+  const sel=feats.filter(f=>f.properties&&(f.properties[fld]===key||(lvl==='kec'&&f.properties.kdkec===key)));
+  if(!sel.length){ showToast('Wilayah tidak ditemukan.','error'); return; }
+  let geom, nm=usEl('bdNama').selectedOptions[0].textContent;
+  if(sel.length===1) geom=sel[0].geometry;
+  else {
+    const ck=lvl+'|'+key;
+    if(!bdUnionCache[ck]){
+      showToast('Menggabungkan '+sel.length+' SLS…','info');
+      try{
+        let u=null; sel.forEach(f=>{ const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates; polys.forEach(pc=>{ const pf={type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:pc}}; u = u ? (turf.union(u,pf)||u) : pf; }); });
+        bdUnionCache[ck]=u.geometry;
+      }catch(er){ showToast('Gagal menggabungkan batas wilayah ini.','error'); return; }
+    }
+    geom=bdUnionCache[ck];
+  }
+  const r=bdRingBest(geom);
+  if(bdPts.length && !confirm('Gambar yang sekarang akan diganti (masih bisa diurungkan). Lanjutkan?')) return;
+  bdPush(); bdPts=r.ring.slice(0,-1).map(c=>[c[0],c[1]]); bdAcc=[]; bdSrc=new Set(['batas resmi']); bdDone=false; usEl('bdShape').value='poligon';
+  usEl('bdLabel').value = nm.slice(0,60);
+  const xs=bdPts.map(p=>p[0]), ys=bdPts.map(p=>p[1]);
+  bdSaveDraft(); bdRefresh(); try{ bdMap.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]],{padding:50,maxZoom:18,duration:400}); }catch(e){}
+  showToast('Batas '+nm+' dimuat ('+bdPts.length+' titik)'+(r.parts>1?' — hanya bagian terbesar dari '+r.parts+' bagian':'')+(r.holes?'; lubang di dalamnya diabaikan':'')+'. Gunakan Ubah titik / Potong untuk menyesuaikan.','success');
+}
+usEl('bdLevel').addEventListener('change', bdRefList);
+usEl('bdLoadRef').addEventListener('click', bdLoadRefGo);
+usEl('bdEditBtn').addEventListener('click', ()=>bdSetEdit('edit'));
+usEl('bdCutBtn').addEventListener('click', ()=>bdSetEdit('cut'));
 usEl('usBatasBtn').addEventListener('click', bdOpen);
 usEl('usBatasHapus').addEventListener('click', ()=>{ usSetGeom(null); try{ localStorage.removeItem('us_batas_draft'); }catch(e){} });
-usEl('bdModeTap').addEventListener('click', ()=>{ if(bdWatch!==null) bdStopGps(); showToast('Ketuk peta untuk menambah titik sudut batas.','info'); });
+usEl('bdModeTap').addEventListener('click', ()=>{ bdDone=false; if(bdWatch!==null) bdStopGps(); showToast('Ketuk peta untuk menambah titik sudut batas.','info'); });
 usEl('bdModeGps').addEventListener('click', ()=>{ if(bdWatch!==null) bdStopGps(); else bdStartGps(); });
 usEl('bdShape').addEventListener('change', bdRefresh);
-usEl('bdUndo').addEventListener('click', ()=>{ bdPts.pop(); bdAcc.pop(); bdSaveDraft(); bdRefresh(); });
-usEl('bdClear').addEventListener('click', ()=>{ if(!bdPts.length || confirm('Hapus semua titik yang sudah digambar?')){ bdPts=[]; bdAcc=[]; bdSrc=new Set(); try{ localStorage.removeItem('us_batas_draft'); }catch(e){} bdRefresh(); } });
+usEl('bdLabel').addEventListener('input', bdRefresh);
+usEl('bdDone').addEventListener('click', ()=>{ bdStopGps(); const poly=usEl('bdShape').value==='poligon'; if(poly ? bdPts.length<3 : bdPts.length<2){ showToast(poly?'Poligon butuh minimal 3 titik.':'Garis butuh minimal 2 titik.','error'); return; } bdDone=true; bdRefresh(); showToast('Gambar selesai. Isi tulisan bila perlu, lalu klik "Pakai gambar ini".','success'); });
+usEl('bdUndo').addEventListener('click', ()=>{ if(!bdPop()){ bdDone=false; bdPts.pop(); bdAcc.pop(); } bdCutA=-1; bdSaveDraft(); bdRefresh(); });
+usEl('bdClear').addEventListener('click', ()=>{ if(!bdPts.length || confirm('Hapus semua titik yang sudah digambar?')){ bdPush(); bdPts=[]; bdAcc=[]; bdSrc=new Set(); bdSegs=[]; bdLastSeg=null; usEl('bdSwapBtn').style.display='none'; try{ localStorage.removeItem('us_batas_draft'); }catch(e){} bdRefresh(); } });
 usEl('bdCancel').addEventListener('click', bdClose);
 usEl('bdSave').addEventListener('click', ()=>{ bdStopGps(); const f=bdBuild(); if(!f) return; usSetGeom(f); bdClose(); showToast('Gambar batas dipakai. Lanjutkan mengisi dan kirim usulan.','success'); });
 usEl('usBody').addEventListener('click', e=>{
