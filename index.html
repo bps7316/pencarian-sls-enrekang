@@ -768,6 +768,7 @@
         <select id="pgStatus" style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;"><option value="">Semua status</option><option>Belum</option><option>Sedang</option><option>Selesai</option></select>
         <input type="text" id="pgCari" placeholder="Cari dusun / petugas..." style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;">
       </div>
+      <div id="pgHasil" style="display:none;margin-bottom:8px;padding:9px 12px;background:#eef6f5;border:1px solid #b7d8d3;border-radius:5px;font-size:13.5px;"></div>
       <div id="pgBulk" style="display:none;gap:8px;flex-wrap:wrap;align-items:center;padding:9px 10px;background:#fff7e0;border:1px solid #f0cd7c;border-radius:5px;margin-bottom:8px;">
         <b id="pgBulkN"></b>
         <select id="pgBulkStatus" style="padding:6px 8px;border:1px solid var(--line);border-radius:3px;"><option>Belum</option><option>Sedang</option><option selected>Selesai</option></select>
@@ -6505,6 +6506,16 @@ function renderProgres(){
   // daftar SLS
   const rows = pgFiltered();
   pgEl('pgCount').textContent = `(${rows.length} dari ${SLS_DATA.length})`;
+  const hs = pgEl('pgHasil'), adaFilter = !!(q||kec||desa||st);
+  if(adaFilter && rows.length){
+    const c = {Selesai:0,Sedang:0,Belum:0}; rows.forEach(r=>{ c[pgStatusDari(keg,pgKey(r))]++; });
+    const pr = pgPersen(c.Selesai, rows.length), prS = pgPersen(c.Sedang, rows.length);
+    const label = q ? 'Hasil pencarian "'+usEsc(q)+'"' : (desa ? 'Desa '+usEsc(desa) : 'Kec. '+usEsc(kec));
+    hs.style.display='block';
+    hs.innerHTML = '<b>'+label+':</b> '+rows.length+' SLS &middot; <b style="color:#0a7a3b">'+String(pr).replace('.',',')+'% selesai</b> ('+c.Selesai+') &middot; '+String(prS).replace('.',',')+'% sedang ('+c.Sedang+') &middot; '+c.Belum+' belum'+
+      '<div class="pg-bar" style="margin-top:6px;"><i style="width:'+pr+'%"></i></div>';
+  } else if(adaFilter){ hs.style.display='block'; hs.innerHTML='Tidak ada SLS yang cocok dengan pencarian/filter ini.'; }
+  else { hs.style.display='none'; hs.innerHTML=''; }
   const BATAS = 400;
   pgEl('pgBody').innerHTML = rows.slice(0,BATAS).map(r=>{
     const key = pgKey(r), d = (pgMap[keg]||{})[key] || {}, s = d.status || 'Belum';
