@@ -818,6 +818,15 @@
       <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">
         Dihitung dari perangkat (browser) yang membuka situs, dicatat maksimal sekali per 30 menit per perangkat agar tidak dobel saat reload. Alamat IP pengunjung tidak dapat diambil oleh sistem ini (dibatasi Google), jadi yang dihitung adalah perangkat, bukan IP.
       </div>
+      <div id="pnBox" style="margin-top:12px;padding:10px 12px;background:#f4f8fb;border:1px solid var(--line);border-radius:6px;">
+        <div style="font-weight:700;margin-bottom:6px;">📈 Persentase penggunaan oleh tim kantor</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px;margin-bottom:8px;">
+          <label>Jumlah anggota tim: <input type="number" id="pnTim" min="1" max="500" style="width:70px;padding:5px 7px;border:1px solid var(--line);border-radius:3px;"></label>
+          <label>Periode: <select id="pnPeriode" style="padding:5px 7px;border:1px solid var(--line);border-radius:3px;"><option value="7">7 hari terakhir</option><option value="30" selected>30 hari terakhir</option><option value="bulan">Bulan ini</option><option value="all">Semua data</option></select></label>
+        </div>
+        <div id="pnHasil" style="font-size:13.5px;"></div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Satu orang yang memakai dua perangkat dihitung dua kali, dan perangkat yang dipakai bersama dihitung satu. Karena itu angkanya perkiraan, bukan hitungan orang yang pasti.</div>
+      </div>
       <button class="btn outline" id="kunjunganExportBtn" style="margin-top:10px;padding:6px 10px;font-size:12px;">Unduh CSV</button>
     </div>
 
@@ -4557,6 +4566,35 @@ let kunjunganChartPeriod = 'harian'; // 'harian' | 'bulanan' | 'triwulanan' | 't
 let kunjunganParsedCache = [];
 let kunjunganToday0Cache = null;
 
+
+/* ---------- PERSENTASE PENGGUNAAN OLEH TIM KANTOR ---------- */
+function renderPenggunaanTim(){
+  const box = document.getElementById('pnHasil'); if(!box) return;
+  const inTim = document.getElementById('pnTim'), selP = document.getElementById('pnPeriode');
+  if(!inTim.dataset.init){
+    try{ inTim.value = localStorage.getItem('pn_tim') || ''; }catch(e){}
+    inTim.addEventListener('input', ()=>{ try{ localStorage.setItem('pn_tim', inTim.value); }catch(e){} renderPenggunaanTim(); });
+    selP.addEventListener('change', renderPenggunaanTim); inTim.dataset.init='1';
+  }
+  const rows = kunjunganParsedCache || [], today0 = new Date(); today0.setHours(0,0,0,0);
+  const per = selP.value; let from=null, hari=null;
+  if(per==='7'){ from=new Date(today0); from.setDate(from.getDate()-6); hari=7; }
+  else if(per==='30'){ from=new Date(today0); from.setDate(from.getDate()-29); hari=30; }
+  else if(per==='bulan'){ from=new Date(today0.getFullYear(), today0.getMonth(), 1); hari=Math.round((today0-from)/864e5)+1; }
+  else { const mn = rows.length ? new Date(Math.min(...rows.map(r=>r.t))) : today0; mn.setHours(0,0,0,0); from=null; hari=Math.max(1,Math.round((today0-mn)/864e5)+1); }
+  const rg = rows.filter(r=>!from || r.t>=from), staff = rg.filter(r=>r.peran==='bps7316'||r.peran==='admin'), umum = rg.filter(r=>r.peran==='umum');
+  const dev = a=>new Set(a.map(r=>r.deviceId)).size;
+  const tim = Number(inTim.value)||0, dS = dev(staff), pct = (n,t)=> t ? Math.round(n*1000/t)/10 : 0, f = v=>String(v).replace('.',',')+'%';
+  const hariAktif = new Set(staff.map(r=>r.t.toLocaleDateString('sv-SE'))).size;
+  const bar = (v,c)=>'<div style="height:9px;background:#e6ecf2;border-radius:6px;overflow:hidden;margin:3px 0 8px;"><i style="display:block;height:100%;width:'+Math.min(100,v)+'%;background:'+(c||'#1b7f73')+'"></i></div>';
+  let h='';
+  if(tim){ const p=Math.min(100,pct(dS,tim)); h += '<div><b>Tim yang sudah memakai:</b> '+dS+' perangkat petugas/admin dari '+tim+' anggota = <b style="color:#0a7a3b">'+f(p)+'</b></div>'+bar(p); }
+  else h += '<div style="color:var(--muted);margin-bottom:6px;">Isi jumlah anggota tim di atas untuk melihat persen tim yang sudah memakai aplikasi.</div>';
+  h += '<div><b>Hari ada pemakaian petugas/admin:</b> '+hariAktif+' dari '+hari+' hari = <b>'+f(Math.min(100,pct(hariAktif,hari)))+'</b></div>'+bar(pct(hariAktif,hari),'#1a5fb4');
+  const tot = staff.length+umum.length;
+  h += '<div><b>Komposisi pembukaan aplikasi:</b> petugas/admin '+f(pct(staff.length,tot))+' ('+staff.length+') · umum '+f(pct(umum.length,tot))+' ('+umum.length+')</div>'+bar(pct(staff.length,tot),'#8a5a00');
+  box.innerHTML = h;
+}
 function renderKunjunganStats(){
   const box = document.getElementById('kunjunganStatsBox');
   const cardsEl = document.getElementById('kunjunganStatCards');
@@ -4595,6 +4633,7 @@ function renderKunjunganStats(){
 
   renderKunjunganPeriodTabs();
   renderKunjunganTrendChart();
+  renderPenggunaanTim();
 }
 
 /* Baris tombol pilihan periode grafik (Harian/Bulanan/Triwulanan/Tahunan) — dibangun sekali saja,
@@ -6644,15 +6683,36 @@ function pgDataLaporan(){
   let tgl; try{ tgl = new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}); }catch(e){ tgl = pgHariIni(); }
   return { kegiatan:keg, tanggal:tgl, total:tot, kec:Object.keys(g).sort().map(k=>g[k]) };
 }
+function pgMuatSkrip(urls){
+  return new Promise((ok,gagal)=>{ let k=0;
+    const coba=()=>{ if(k>=urls.length){ gagal(new Error('Pustaka slide tidak dapat dimuat dari internet')); return; }
+      const sc=document.createElement('script'); sc.src=urls[k++]; sc.onload=()=>{ window.PptxGenJS ? ok() : coba(); }; sc.onerror=()=>{ sc.remove(); coba(); }; document.head.appendChild(sc); };
+    coba(); });
+}
+function pgLaporanCetak(d){
+  const pct=(n,t)=>t?Math.round(n*1000/t)/10:0, f=v=>String(v).replace('.',',')+'%', e=usEsc;
+  const rows=d.kec.slice().sort((a,b)=>pct(b.Selesai,b.n)-pct(a.Selesai,a.n)).map(k=>{ const p=pct(k.Selesai,k.n); return '<tr><td>'+e(k.nama)+'</td><td>'+k.n+'</td><td>'+k.Selesai+'</td><td>'+k.Sedang+'</td><td>'+k.Belum+'</td><td><div class="b"><i style="width:'+p+'%"></i></div></td><td><b>'+f(p)+'</b></td></tr>'; }).join('');
+  const t=d.total;
+  const html='<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Progres '+e(d.kegiatan)+'</title><style>@page{size:A4 landscape;margin:14mm}body{font-family:Arial,sans-serif;color:#12302b;margin:0;padding:20px}h1{margin:0 0 4px;font-size:24px}.s{color:#5b6b66;margin-bottom:14px}.big{font-size:64px;font-weight:700;color:#1b7f73;line-height:1}.k{display:flex;gap:14px;align-items:center;margin-bottom:18px}.c{border:1px solid #d0dce6;background:#f4f8fb;padding:8px 18px;text-align:center}.c b{display:block;font-size:26px}table{border-collapse:collapse;width:100%}th,td{padding:5px 8px;border-bottom:1px solid #e6ecf2;text-align:right;font-size:13px}th:first-child,td:first-child{text-align:left}th{color:#5b6b66}.b{width:220px;height:10px;background:#e6ecf2;border-radius:6px;overflow:hidden}.b i{display:block;height:100%;background:#1b7f73}tfoot td{font-weight:700;border-top:2px solid #5b6b66}.p{margin-top:14px}@media print{.p{display:none}}</style></head><body><h1>Progres '+e(d.kegiatan)+'</h1><div class="s">Kabupaten Enrekang · per '+e(d.tanggal)+' · '+t.n+' Dusun/SLS</div><div class="k"><div><div class="big">'+f(pct(t.Selesai,t.n))+'</div>selesai ('+t.Selesai+' dari '+t.n+')</div><div class="c"><b>'+t.Sedang+'</b>sedang</div><div class="c"><b>'+t.Belum+'</b>belum</div></div><table><thead><tr><th>Kecamatan</th><th>SLS</th><th>Selesai</th><th>Sedang</th><th>Belum</th><th></th><th>Persen</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td>Kabupaten</td><td>'+t.n+'</td><td>'+t.Selesai+'</td><td>'+t.Sedang+'</td><td>'+t.Belum+'</td><td></td><td>'+f(pct(t.Selesai,t.n))+'</td></tr></tfoot></table><button class="p" onclick="window.print()">Cetak / Simpan PDF</button></body></html>';
+  const w=window.open('','_blank'); if(!w){ throw new Error('Jendela baru diblokir browser. Izinkan pop-up untuk situs ini.'); }
+  w.document.open(); w.document.write(html); w.document.close();
+}
 pgEl('pgSlide').addEventListener('click', async ()=>{
   const keg = pgEl('pgKegiatan').value; if(!keg){ alert('Pilih kegiatan dahulu.'); return; }
   const btn = pgEl('pgSlide'); btn.disabled = true; const lama = btn.textContent; btn.textContent = 'Menyiapkan…';
+  const d = pgDataLaporan();
   try{
-    if(!window.PptxGenJS){ await new Promise((ok,gagal)=>{ const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js'; sc.onload=ok; sc.onerror=()=>gagal(new Error('Pustaka slide tidak dapat dimuat. Periksa koneksi internet.')); document.head.appendChild(sc); }); }
-    const pptx = pgBuildSlides(window.PptxGenJS, pgDataLaporan());
-    await pptx.writeFile({ fileName: 'progres_'+keg.replace(/[^\w\-]+/g,'_')+'_'+pgHariIni()+'.pptx' });
+    if(!window.PptxGenJS) await pgMuatSkrip(['https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js','https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js','https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js']);
+    const pptx = pgBuildSlides(window.PptxGenJS, d);
+    const blob = await pptx.write({ outputType:'blob' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'progres_'+keg.replace(/[^\w\-]+/g,'_')+'_'+pgHariIni()+'.pptx';
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
     showToast('Slide diunduh','success');
-  }catch(e){ showToast(e.message||'Gagal membuat slide','error'); }
+  }catch(err){
+    // cadangan tanpa internet/pustaka: laporan siap cetak (bisa disimpan sebagai PDF)
+    try{ pgLaporanCetak(d); showToast('Slide PPTX tidak bisa dibuat ('+(err.message||'galat')+'). Laporan siap cetak dibuka, simpan sebagai PDF.','info'); }
+    catch(e2){ showToast((e2.message||'Gagal membuat laporan'),'error'); }
+  }
   btn.disabled = false; btn.textContent = lama;
 });
 
