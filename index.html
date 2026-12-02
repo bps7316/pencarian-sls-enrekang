@@ -6645,43 +6645,93 @@ pgEl('pgCsv').addEventListener('click', ()=>{
 /* ---------- LAPORAN PERSEN DALAM SLIDE (PPTX, dibuat di browser) ---------- */
 function pgBuildSlides(Pptx, d){
   const pptx = new Pptx(); pptx.layout = 'LAYOUT_WIDE';   // 13.33 x 7.5 in
-  const C = {tua:'12302B', hijau:'1B7F73', muda:'E6ECF2', abu:'5B6B66', merah:'B3261E', kuning:'8A5A00'};
-  const pct = (n,t)=> t ? Math.round(n*1000/t)/10 : 0, fmt = v=> String(v).replace('.',',')+'%';
-  // slide 1: ringkasan
-  let sl = pptx.addSlide(); sl.background = {color:'FFFFFF'};
-  sl.addText('Progres '+d.kegiatan, {x:0.6,y:0.4,w:12.1,h:0.8,fontSize:30,bold:true,color:C.tua,fontFace:'Arial'});
-  sl.addText('Kabupaten Enrekang · per '+d.tanggal+' · '+d.total.n+' Dusun/SLS', {x:0.6,y:1.15,w:12.1,h:0.4,fontSize:15,color:C.abu,fontFace:'Arial'});
-  sl.addText(fmt(pct(d.total.Selesai,d.total.n)), {x:0.6,y:1.9,w:5.2,h:1.8,fontSize:96,bold:true,color:C.hijau,fontFace:'Arial'});
-  sl.addText('SLS selesai ('+d.total.Selesai+' dari '+d.total.n+')', {x:0.6,y:3.7,w:5.2,h:0.5,fontSize:18,color:C.tua,fontFace:'Arial'});
+  pptx.title = 'Cari SLS Enrekang';
+  const C = {tua:'12302B', hijau:'1B7F73', muda:'E6ECF2', abu:'5B6B66', kuning:'8A5A00', emas:'E3A72F', krem:'F7F4EC', kartu:'FFFDF8', garis:'DDD6C4'};
+  const F = 'Arial', pct = (n,t)=> t ? Math.round(n*1000/t)/10 : 0, fmt = v=> String(v).replace('.',',')+'%';
+  const judul = (sl,t)=> sl.addText(t,{x:0.6,y:0.4,w:12.1,h:0.8,fontSize:28,bold:true,color:C.tua,fontFace:F});
+  const kaki = (sl,t)=> sl.addText(t,{x:0.6,y:6.95,w:12.1,h:0.3,fontSize:11,color:C.abu,fontFace:F});
+  const baru = (bg)=>{ const sl=pptx.addSlide(); sl.background={color:bg||C.krem}; return sl; };
+  // 1. sampul
+  let sl = baru(C.tua);
+  sl.addText('CARI SLS', {x:0.8,y:1.6,w:11.7,h:0.5,fontSize:18,bold:true,color:C.emas,charSpacing:6,fontFace:F});
+  sl.addText('Aplikasi Pencarian Dusun/SLS\nKabupaten Enrekang', {x:0.8,y:2.2,w:11.7,h:1.9,fontSize:44,bold:true,color:'F7F4EC',fontFace:F,valign:'top'});
+  sl.addText('Mencari wilayah kerja lapangan, melihat batasnya di peta, dan mengikuti kemajuan kegiatan.', {x:0.8,y:4.3,w:10,h:0.9,fontSize:20,color:'C9DAD5',fontFace:F,valign:'top'});
+  sl.addText('BPS Kabupaten Enrekang · '+d.tanggal, {x:0.8,y:6.5,w:11.7,h:0.4,fontSize:14,color:'C9DAD5',fontFace:F});
+  // 2. cakupan data
+  sl = baru(); judul(sl,'Cakupan data dalam aplikasi');
+  [[d.app.kec,'Kecamatan'],[d.app.desa,'Desa/Kelurahan'],[d.app.sls,'Dusun/SLS']].forEach((a,i)=>{ const x=0.6+i*4.1;
+    sl.addShape(pptx.ShapeType.roundRect,{x,y:1.7,w:3.8,h:2.6,fill:{color:C.tua},line:{color:C.tua},rectRadius:0.12});
+    sl.addText(String(a[0]),{x,y:1.9,w:3.8,h:1.5,fontSize:72,bold:true,color:C.emas,align:'center',fontFace:F});
+    sl.addText(a[1],{x,y:3.4,w:3.8,h:0.6,fontSize:20,color:'C9DAD5',align:'center',fontFace:F}); });
+  sl.addText('Batas wilayah mengikuti MFD 2026-1 dengan batas kabupaten terbaru. Arsip MFD 2025-2 tetap bisa dilihat di aplikasi.',{x:0.6,y:4.8,w:12.1,h:0.9,fontSize:18,color:C.abu,fontFace:F,valign:'top'});
+  // 3. fitur
+  sl = baru(); judul(sl,'Fitur utama');
+  const fit=[['Pencarian cepat','Cari dusun/SLS atau desa, saring per kecamatan, tandai favorit.'],['Peta interaktif','Batas SLS, desa, kecamatan, mode satelit, ukur jarak.'],['Terdekat dari saya','Urutkan daftar dari lokasi GPS petugas beserta jaraknya.'],['Update koordinat','Petugas login memperbarui titik; tiap perubahan tercatat.'],['Usulan perubahan wilayah','Pemekaran, penggabungan, perubahan nama dan batas, lengkap dengan foto dan gambar batas.'],['Gambar batas di peta','Rekam GPS atau ketuk peta, salin batas resmi, ubah titik.'],['Progres kegiatan','Status belum/sedang/selesai per SLS dengan rekap persen.'],['QR dan unduhan','Kode QR lokasi, gambar peta, CSV, dan form Excel PSLS.'],['Sinkron dan offline','Data diperbarui otomatis; usulan dikirim ulang saat ada sinyal.']];
+  fit.forEach((a,i)=>{ const x=0.6+(i%3)*4.1, y=1.5+Math.floor(i/3)*1.85;
+    sl.addShape(pptx.ShapeType.roundRect,{x,y,w:3.9,h:1.7,fill:{color:C.kartu},line:{color:C.garis},rectRadius:0.08});
+    sl.addText(a[0],{x:x+0.15,y:y+0.1,w:3.6,h:0.45,fontSize:15,bold:true,color:C.tua,fontFace:F,valign:'top'});
+    sl.addText(a[1],{x:x+0.15,y:y+0.58,w:3.6,h:1.05,fontSize:12,color:C.abu,fontFace:F,valign:'top'}); });
+  // 4. progres kegiatan (ringkasan)
+  sl = baru(C.krem); judul(sl,'Progres '+d.kegiatan);
+  sl.addText('Kabupaten Enrekang · per '+d.tanggal+' · '+d.total.n+' Dusun/SLS', {x:0.6,y:1.15,w:12.1,h:0.4,fontSize:15,color:C.abu,fontFace:F});
+  sl.addText(fmt(pct(d.total.Selesai,d.total.n)), {x:0.6,y:1.9,w:5.2,h:1.8,fontSize:96,bold:true,color:C.hijau,fontFace:F});
+  sl.addText('SLS selesai ('+d.total.Selesai+' dari '+d.total.n+')', {x:0.6,y:3.7,w:5.2,h:0.5,fontSize:18,color:C.tua,fontFace:F});
   sl.addShape(pptx.ShapeType.rect,{x:0.6,y:4.4,w:5.2,h:0.3,fill:{color:C.muda},line:{color:C.muda}});
   if(d.total.Selesai) sl.addShape(pptx.ShapeType.rect,{x:0.6,y:4.4,w:5.2*d.total.Selesai/d.total.n,h:0.3,fill:{color:C.hijau},line:{color:C.hijau}});
-  const kartu=(x,y,n,l,w)=>{ sl.addShape(pptx.ShapeType.rect,{x,y,w:3.0,h:1.5,fill:{color:'F4F8FB'},line:{color:'D0DCE6'}}); sl.addText(String(n),{x,y:y+0.1,w:3.0,h:0.9,fontSize:44,bold:true,color:w,align:'center',fontFace:'Arial'}); sl.addText(l,{x,y:y+0.95,w:3.0,h:0.4,fontSize:14,color:C.abu,align:'center',fontFace:'Arial'}); };
+  const kartu=(x,y,n,l,w)=>{ sl.addShape(pptx.ShapeType.rect,{x,y,w:3.0,h:1.5,fill:{color:'F4F8FB'},line:{color:'D0DCE6'}}); sl.addText(String(n),{x,y:y+0.1,w:3.0,h:0.9,fontSize:44,bold:true,color:w,align:'center',fontFace:F}); sl.addText(l,{x,y:y+0.95,w:3.0,h:0.4,fontSize:14,color:C.abu,align:'center',fontFace:F}); };
   kartu(6.5,1.9,d.total.Selesai,'Selesai',C.hijau); kartu(9.7,1.9,d.total.Sedang,'Sedang dikerjakan','1A5FB4'); kartu(6.5,3.6,d.total.Belum,'Belum dikerjakan',C.kuning);
-  const low = d.kec.filter(k=>k.n).sort((a,b)=>pct(a.Selesai,a.n)-pct(b.Selesai,b.n))[0], hi = d.kec.filter(k=>k.n).sort((a,b)=>pct(b.Selesai,b.n)-pct(a.Selesai,a.n))[0];
-  if(hi&&low) sl.addText('Tertinggi: '+hi.nama+' ('+fmt(pct(hi.Selesai,hi.n))+')\nTerendah: '+low.nama+' ('+fmt(pct(low.Selesai,low.n))+')', {x:9.7,y:3.6,w:3.2,h:1.5,fontSize:14,color:C.tua,valign:'middle',fontFace:'Arial'});
-  sl.addText('Sumber: aplikasi Cari SLS, BPS Kabupaten Enrekang', {x:0.6,y:6.9,w:12,h:0.3,fontSize:11,color:C.abu,fontFace:'Arial'});
-  // slide 2: per kecamatan
-  sl = pptx.addSlide(); sl.background = {color:'FFFFFF'};
-  sl.addText('Persentase selesai per kecamatan', {x:0.6,y:0.3,w:12.1,h:0.7,fontSize:26,bold:true,color:C.tua,fontFace:'Arial'});
+  const ada=d.kec.filter(k=>k.n), hi=ada.slice().sort((a,b)=>pct(b.Selesai,b.n)-pct(a.Selesai,a.n))[0], low=ada.slice().sort((a,b)=>pct(a.Selesai,a.n)-pct(b.Selesai,b.n))[0];
+  if(hi&&low) sl.addText('Tertinggi: '+hi.nama+' ('+fmt(pct(hi.Selesai,hi.n))+')\nTerendah: '+low.nama+' ('+fmt(pct(low.Selesai,low.n))+')', {x:9.7,y:3.6,w:3.2,h:1.5,fontSize:14,color:C.tua,valign:'middle',fontFace:F});
+  kaki(sl,'Sumber: aplikasi Cari SLS, BPS Kabupaten Enrekang');
+  // 5. per kecamatan
+  sl = baru(C.krem); judul(sl,'Persentase selesai per kecamatan');
   const rows = d.kec.slice().sort((a,b)=>pct(b.Selesai,b.n)-pct(a.Selesai,a.n)), top=1.2, rh=Math.min(0.42, 5.4/(rows.length+1));
-  const hdr=(t,x,w,al)=>sl.addText(t,{x,y:top,w,h:rh,fontSize:12,bold:true,color:C.abu,align:al||'left',fontFace:'Arial'});
+  const hdr=(t,x,w,al)=>sl.addText(t,{x,y:top,w,h:rh,fontSize:12,bold:true,color:C.abu,align:al||'left',fontFace:F});
   hdr('Kecamatan',0.6,3.0); hdr('SLS',3.6,0.9,'right'); hdr('Selesai',4.5,1.0,'right'); hdr('Sedang',5.5,1.0,'right'); hdr('Belum',6.5,1.0,'right'); hdr('Persen selesai',7.9,4.8);
-  rows.forEach((k,i)=>{ const y=top+rh*(i+1), p=pct(k.Selesai,k.n); const t=(v,x,w,al,b)=>sl.addText(String(v),{x,y,w,h:rh,fontSize:13,color:C.tua,bold:!!b,align:al||'left',fontFace:'Arial'});
+  rows.forEach((k,i)=>{ const y=top+rh*(i+1), p=pct(k.Selesai,k.n); const t=(v,x,w,al,b)=>sl.addText(String(v),{x,y,w,h:rh,fontSize:13,color:C.tua,bold:!!b,align:al||'left',fontFace:F});
     t(k.nama,0.6,3.0,'left',true); t(k.n,3.6,0.9,'right'); t(k.Selesai,4.5,1.0,'right'); t(k.Sedang,5.5,1.0,'right'); t(k.Belum,6.5,1.0,'right');
     sl.addShape(pptx.ShapeType.rect,{x:7.9,y:y+rh*0.25,w:3.9,h:rh*0.5,fill:{color:C.muda},line:{color:C.muda}});
     if(p>0) sl.addShape(pptx.ShapeType.rect,{x:7.9,y:y+rh*0.25,w:3.9*p/100,h:rh*0.5,fill:{color:C.hijau},line:{color:C.hijau}});
-    sl.addText(fmt(p),{x:11.85,y,w:0.9,h:rh,fontSize:13,bold:true,color:C.hijau,fontFace:'Arial'}); });
+    sl.addText(fmt(p),{x:11.85,y,w:0.9,h:rh,fontSize:13,bold:true,color:C.hijau,fontFace:F}); });
   const yT=top+rh*(rows.length+1);
   sl.addShape(pptx.ShapeType.line,{x:0.6,y:yT,w:12.1,h:0,line:{color:C.abu,width:1}});
-  [['Kabupaten',0.6,3.0,'left'],[d.total.n,3.6,0.9,'right'],[d.total.Selesai,4.5,1.0,'right'],[d.total.Sedang,5.5,1.0,'right'],[d.total.Belum,6.5,1.0,'right']].forEach(a=>sl.addText(String(a[0]),{x:a[1],y:yT,w:a[2],h:rh,fontSize:13,bold:true,color:C.tua,align:a[3],fontFace:'Arial'}));
-  sl.addText(fmt(pct(d.total.Selesai,d.total.n)),{x:11.85,y:yT,w:0.9,h:rh,fontSize:14,bold:true,color:C.hijau,fontFace:'Arial'});
+  [['Kabupaten',0.6,3.0,'left'],[d.total.n,3.6,0.9,'right'],[d.total.Selesai,4.5,1.0,'right'],[d.total.Sedang,5.5,1.0,'right'],[d.total.Belum,6.5,1.0,'right']].forEach(a=>sl.addText(String(a[0]),{x:a[1],y:yT,w:a[2],h:rh,fontSize:13,bold:true,color:C.tua,align:a[3],fontFace:F}));
+  sl.addText(fmt(pct(d.total.Selesai,d.total.n)),{x:11.85,y:yT,w:0.9,h:rh,fontSize:14,bold:true,color:C.hijau,fontFace:F});
+  // 6. penggunaan oleh tim kantor
+  sl = baru(C.krem); judul(sl,'Penggunaan aplikasi oleh tim kantor');
+  if(d.pakai){ const q=d.pakai;
+    sl.addText(q.tim ? fmt(Math.min(100,q.pctTim)) : '—', {x:0.6,y:1.7,w:5.2,h:1.8,fontSize:96,bold:true,color:C.hijau,fontFace:F});
+    sl.addText(q.tim ? 'tim sudah memakai ('+q.dS+' perangkat dari '+q.tim+' anggota)' : 'Jumlah anggota tim belum diisi', {x:0.6,y:3.5,w:5.6,h:0.8,fontSize:18,color:C.tua,fontFace:F,valign:'top'});
+    kartu(6.6,1.8,fmt(Math.min(100,q.pctHari)),'hari ada pemakaian ('+q.hariAktif+' dari '+q.hari+')',C.hijau);
+    kartu(9.8,1.8,fmt(q.pctStaff),'dibuka petugas/admin',C.kuning);
+    sl.addText('Periode: '+q.periode+'. Dihitung dari perangkat yang membuka aplikasi, jadi angkanya perkiraan: satu orang dengan dua perangkat terhitung dua.', {x:6.6,y:3.6,w:6.1,h:1.2,fontSize:14,color:C.abu,fontFace:F,valign:'top'});
+  } else sl.addText('Data kunjungan belum tersedia. Buka tab Riwayat Update sebagai Admin atau petugas, isi jumlah anggota tim, lalu unduh ulang.', {x:0.6,y:1.8,w:12,h:1.2,fontSize:20,color:C.abu,fontFace:F,valign:'top'});
+  kaki(sl,'Sumber: statistik kunjungan aplikasi Cari SLS');
+  // 7. penutup
+  sl = baru(C.hijau);
+  sl.addText('Langkah berikutnya',{x:0.8,y:0.6,w:11.7,h:0.9,fontSize:34,bold:true,color:'F7F4EC',fontFace:F});
+  sl.addText([ 'Lengkapi titik presisi untuk seluruh '+d.app.sls+' dusun/SLS.','Tindak lanjuti usulan perubahan wilayah dari lapangan.','Latih petugas memakai fitur pembaruan, gambar batas, dan QR.','Pantau progres kegiatan tiap kecamatan secara berkala.' ].map(t=>({text:t,options:{bullet:true,breakLine:true}})), {x:0.9,y:1.8,w:11.5,h:3.6,fontSize:24,color:'F7F4EC',fontFace:F,valign:'top',paraSpaceAfter:12});
+  sl.addText('Masukan dan saran pengembangan sangat diharapkan.',{x:0.9,y:5.8,w:11.5,h:0.6,fontSize:18,color:'F3D58C',fontFace:F});
   return pptx;
 }
-function pgDataLaporan(){
+async function pgAmbilPakai(){
+  try{
+    if(!(window.kunjunganParsedCache&&kunjunganParsedCache.length) && typeof APPS_SCRIPT_URL!=='undefined' && APPS_SCRIPT_URL){
+      const v = await postApi({ action:'get_kunjungan', token: authToken }); if(Array.isArray(v)&&v.length){ kunjunganRawRows=v; kunjunganParsedCache = v.map(r=>({ t:new Date(r.waktu), deviceId:r.deviceId||'-', peran:(r.peran||'umum').toLowerCase() })).filter(r=>!isNaN(r.t)); }
+    }
+    const rows = kunjunganParsedCache||[]; if(!rows.length) return null;
+    const t0=new Date(); t0.setHours(0,0,0,0); const from=new Date(t0); from.setDate(from.getDate()-29);
+    const rg=rows.filter(r=>r.t>=from), staff=rg.filter(r=>r.peran==='bps7316'||r.peran==='admin');
+    let tim=0; try{ tim=Number(localStorage.getItem('pn_tim'))||0; }catch(e){}
+    const dS=new Set(staff.map(r=>r.deviceId)).size, hariAktif=new Set(staff.map(r=>r.t.toLocaleDateString('sv-SE'))).size, pc=(n,t)=>t?Math.round(n*1000/t)/10:0;
+    return { tim, dS, pctTim:pc(dS,tim), hariAktif, hari:30, pctHari:pc(hariAktif,30), pctStaff:pc(staff.length,rg.length), periode:'30 hari terakhir' };
+  }catch(e){ return null; }
+}
+async function pgDataLaporan(){
   const keg = pgEl('pgKegiatan').value, g = {}, tot = {n:0,Selesai:0,Sedang:0,Belum:0};
   SLS_DATA.forEach(r=>{ const st=pgStatusDari(keg,pgKey(r)), o=(g[r.nmkec]=g[r.nmkec]||{nama:'Kec. '+r.nmkec,n:0,Selesai:0,Sedang:0,Belum:0}); o.n++; o[st]++; tot.n++; tot[st]++; });
   let tgl; try{ tgl = new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}); }catch(e){ tgl = pgHariIni(); }
-  return { kegiatan:keg, tanggal:tgl, total:tot, kec:Object.keys(g).sort().map(k=>g[k]) };
+  return { kegiatan:keg, tanggal:tgl, total:tot, kec:Object.keys(g).sort().map(k=>g[k]), app:{ kec:uniqueSorted(SLS_DATA.map(r=>r.nmkec)).length, desa:uniqueSorted(SLS_DATA.map(r=>r.kdkec+'-'+r.kddesa)).length, sls:SLS_DATA.length }, pakai: await pgAmbilPakai() };
 }
 function pgMuatSkrip(urls){
   return new Promise((ok,gagal)=>{ let k=0;
@@ -6700,7 +6750,7 @@ function pgLaporanCetak(d){
 pgEl('pgSlide').addEventListener('click', async ()=>{
   const keg = pgEl('pgKegiatan').value; if(!keg){ alert('Pilih kegiatan dahulu.'); return; }
   const btn = pgEl('pgSlide'); btn.disabled = true; const lama = btn.textContent; btn.textContent = 'Menyiapkan…';
-  const d = pgDataLaporan();
+  const d = await pgDataLaporan();
   try{
     if(!window.PptxGenJS) await pgMuatSkrip(['https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js','https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js','https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js']);
     const pptx = pgBuildSlides(window.PptxGenJS, d);
