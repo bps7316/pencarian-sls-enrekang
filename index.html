@@ -134,6 +134,7 @@
   body.role-umum .staff-only{display:none !important;}
   #usTable thead th{position:sticky;top:0;z-index:2;}
   #pgTable thead th{position:sticky;top:0;z-index:2;}
+  #rekapBody td.nol{color:#a3afba;background:#f3f5f7;font-style:italic;}
   .pg-bar{height:10px;background:#e6ecf2;border-radius:6px;overflow:hidden;min-width:90px;flex:1;}
   .pg-bar>i{display:block;height:100%;background:linear-gradient(90deg,#2a9d8f,#1b7f73);}
   .pg-st{padding:4px 6px;border:1px solid var(--line);border-radius:3px;font-size:12.5px;font-weight:600;}
@@ -594,6 +595,8 @@
           <tr>
             <th class="no-sort">NO</th>
             <th data-key="nmkec">KECAMATAN<span class="arrow"></span></th>
+            <th data-key="desa">DESA<span class="arrow"></span></th>
+            <th data-key="kel">KELURAHAN<span class="arrow"></span></th>
             <th data-key="jml_desa">JML DESA/KEL<span class="arrow"></span></th>
             <th data-key="jml_sls">JML SLS<span class="arrow"></span></th>
             <th data-key="jml_subsls">JML SUBSLS<span class="arrow"></span></th>
@@ -3934,7 +3937,8 @@ function renderRekap(){
       </div>
     </div>`).join('');
 
-  let tableData = [...KEC_AGG];
+  const dkMap = {}; computeDesaKelPerKec().forEach(x=>{ dkMap[x.nmkec]=x; });
+  let tableData = KEC_AGG.map(k=>Object.assign({}, k, {desa:(dkMap[k.nmkec]||{}).desa||0, kel:(dkMap[k.nmkec]||{}).kel||0}));
   if(rekapSort.key){
     tableData.sort((a,b)=> cmp(a[rekapSort.key], b[rekapSort.key]) * (rekapSort.dir==='asc'?1:-1));
   } else {
@@ -3944,15 +3948,19 @@ function renderRekap(){
     <tr>
       <td class="no">${i+1}</td>
       <td>${k.nmkec}</td>
+      <td${k.desa?'':' class="nol"'}>${k.desa}</td>
+      <td${k.kel?'':' class="nol"'}>${k.kel}</td>
       <td>${k.jml_desa}</td>
       <td>${k.jml_sls}</td>
       <td>${k.jml_subsls}</td>
     </tr>`).join('');
-  const tot = KEC_AGG.reduce((a,k)=>({desa:a.desa+k.jml_desa, sls:a.sls+k.jml_sls, sub:a.sub+k.jml_subsls}), {desa:0,sls:0,sub:0});
+  const tot = tableData.reduce((a,k)=>({desa:a.desa+k.jml_desa, d:a.d+k.desa, kel:a.kel+k.kel, sls:a.sls+k.jml_sls, sub:a.sub+k.jml_subsls}), {desa:0,d:0,kel:0,sls:0,sub:0});
   document.getElementById('rekapFoot').innerHTML = `
     <tr>
       <td class="no"></td>
       <td>TOTAL KABUPATEN (${KEC_AGG.length} kecamatan)</td>
+      <td>${tot.d}</td>
+      <td>${tot.kel}</td>
       <td>${tot.desa}</td>
       <td>${tot.sls}</td>
       <td>${tot.sub}</td>
@@ -4018,9 +4026,10 @@ compareKecA.addEventListener('change', renderKecCompare);
 compareKecB.addEventListener('change', renderKecCompare);
 fillCompareOptions();
 document.getElementById('rekapExportBtn').addEventListener('click', ()=>{
-  const headers = ['Kecamatan','Jml Desa/Kel','Jml SLS','Jml SubSLS'];
-  const rows = [...KEC_AGG].sort((a,b)=>b.jml_desa-a.jml_desa).map(k=>[k.nmkec,k.jml_desa,k.jml_sls,k.jml_subsls]);
-  rows.push(['TOTAL KABUPATEN', KEC_AGG.reduce((a,k)=>a+k.jml_desa,0), KEC_AGG.reduce((a,k)=>a+k.jml_sls,0), KEC_AGG.reduce((a,k)=>a+k.jml_subsls,0)]);
+  const headers = ['Kecamatan','Jml Desa','Jml Kelurahan','Jml Desa/Kel','Jml SLS','Jml SubSLS'];
+  const dk = {}; computeDesaKelPerKec().forEach(x=>{ dk[x.nmkec]=x; });
+  const rows = [...KEC_AGG].sort((a,b)=>b.jml_desa-a.jml_desa).map(k=>[k.nmkec,(dk[k.nmkec]||{}).desa||0,(dk[k.nmkec]||{}).kel||0,k.jml_desa,k.jml_sls,k.jml_subsls]);
+  rows.push(['TOTAL KABUPATEN', computeDesaKelPerKec().reduce((a,x)=>a+x.desa,0), computeDesaKelPerKec().reduce((a,x)=>a+x.kel,0), KEC_AGG.reduce((a,k)=>a+k.jml_desa,0), KEC_AGG.reduce((a,k)=>a+k.jml_sls,0), KEC_AGG.reduce((a,k)=>a+k.jml_subsls,0)]);
   downloadCsv('rekap_kecamatan.csv', headers, rows);
 });
 document.getElementById('rekapPrintBtn').addEventListener('click', ()=>printPanel('panel-rekap'));
@@ -6731,7 +6740,7 @@ async function pgDataLaporan(){
   const keg = pgEl('pgKegiatan').value, g = {}, tot = {n:0,Selesai:0,Sedang:0,Belum:0};
   SLS_DATA.forEach(r=>{ const st=pgStatusDari(keg,pgKey(r)), o=(g[r.nmkec]=g[r.nmkec]||{nama:'Kec. '+r.nmkec,n:0,Selesai:0,Sedang:0,Belum:0}); o.n++; o[st]++; tot.n++; tot[st]++; });
   let tgl; try{ tgl = new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}); }catch(e){ tgl = pgHariIni(); }
-  return { kegiatan:keg, tanggal:tgl, total:tot, kec:Object.keys(g).sort().map(k=>g[k]), app:{ kec:uniqueSorted(SLS_DATA.map(r=>r.nmkec)).length, desa:uniqueSorted(SLS_DATA.map(r=>r.kdkec+'-'+r.kddesa)).length, sls:SLS_DATA.length }, pakai: await pgAmbilPakai() };
+  return { kegiatan:keg, tanggal:tgl, total:tot, kec:Object.keys(g).sort().map(k=>g[k]), app:{ kec:new Set(SLS_DATA.map(r=>String(r.idsubsls||'').length>=7?String(r.idsubsls).slice(0,7):String(r.kdkec).padStart(3,'0'))).size, desa:new Set(SLS_DATA.map(r=>String(r.idsubsls||'').length>=10?String(r.idsubsls).slice(0,10):String(r.kdkec).padStart(3,'0')+String(r.kddesa).padStart(3,'0'))).size, sls:SLS_DATA.length }, pakai: await pgAmbilPakai() };
 }
 function pgMuatSkrip(urls){
   return new Promise((ok,gagal)=>{ let k=0;
