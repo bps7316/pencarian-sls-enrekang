@@ -248,11 +248,16 @@
   .ringkas .col-coord-text{display:none;}
 
   .chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
-  .mfd-change-box{grid-column:1 / -1;}
+  .mfd-change-box{grid-column:1 / -1;max-height:none;overflow:visible;}
+  .mini-tbl{width:100%;min-width:0;border-collapse:collapse;font-size:13.5px;}
+  .bk-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start;margin-bottom:6px;}
+  @media (max-width:760px){.bk-grid{grid-template-columns:minmax(0,1fr);}}
+  .mini-tbl th{text-align:left;background:#eef3f6 !important;color:#12302b !important;padding:6px 8px;border-bottom:1px solid var(--line);position:static;white-space:normal;}
+  .mini-tbl td{white-space:normal;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top;}
   .mfd-change-sub{font-size:13px;color:var(--muted);margin:2px 0 10px;}
-  .mfd-change-list{display:flex;flex-direction:column;gap:8px;}
-  .mfd-change-item{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;}
-  .mfd-change-tag{flex:0 0 118px;text-align:center;font-weight:700;font-size:12.5px;padding:4px 6px;border-radius:999px;border:1px solid transparent;}
+  .mfd-change-list{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:start;}
+  .mfd-change-item{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;}
+  .mfd-change-tag{flex:0 0 122px;white-space:nowrap;text-align:center;font-weight:700;font-size:12.5px;padding:4px 6px;border-radius:999px;border:1px solid transparent;}
   .mfd-change-tag.t-pemekaran{background:#e5f6e8;color:#1c6b2e;border-color:#a8d8b2;}
   .mfd-change-tag.t-penggabungan{background:#fde9e3;color:#a1401f;border-color:#f0b8a4;}
   .mfd-change-tag.t-batas{background:#e4f3fb;color:#0d6ea8;border-color:#a9d8ef;}
@@ -261,7 +266,7 @@
   .mfd-change-text{flex:1;min-width:0;font-size:14px;line-height:1.45;}
   .mfd-change-text b{display:block;margin-bottom:1px;}
   @media (max-width:600px){ .mfd-change-item{flex-direction:column;gap:6px;} .mfd-change-tag{flex:none;align-self:flex-start;} }
-  @media (max-width:760px){ .chart-grid{grid-template-columns:1fr;} }
+  @media (max-width:760px){ .chart-grid{grid-template-columns:1fr;} .mfd-change-list{grid-template-columns:1fr;} }
   .chart-box{background:var(--card-bg);border:1px solid var(--line);border-top:3px solid var(--moss);border-radius:10px;padding:16px 18px;margin-bottom:0;font-family:Arial,sans-serif;box-shadow:0 2px 8px rgba(19,36,55,0.05);max-height:520px;overflow-y:auto;}
   .chart-title{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--moss-dark);margin-bottom:12px;position:sticky;top:0;background:var(--card-bg);padding-bottom:4px;}
   .chart-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;}
@@ -580,6 +585,11 @@
         <div class="chart-title"><span class="chart-dot" style="background:var(--clay);"></span>Keterangan Perubahan SLS</div>
         <div class="mfd-change-sub" id="mfdChangeTitle"></div>
         <div id="mfdChangeBody"></div>
+      </div>
+      <div class="chart-box mfd-change-box" style="margin-bottom:14px;display:none;" id="borderKabBox">
+        <div class="chart-title"><span class="chart-dot" style="background:var(--moss);"></span>Wilayah Berbatasan dengan Kabupaten Lain<button class="btn outline" id="borderKabCsvBtn" style="margin-left:auto;padding:3px 10px;font-size:12px;">Unduh CSV</button></div>
+        <div class="mfd-change-sub" id="borderKabSub"></div>
+        <div id="borderKabBody"></div>
       </div>
     </div>
     <div class="count-line">
@@ -1203,11 +1213,42 @@ function mfdSelisihKecamatanHtml(){
   if(!beda.length) return '';
   return '<p style="margin-top:10px;font-size:13px;color:var(--muted);">Selisih jumlah sub-SLS dibanding MFD 2025-2: ' + beda.map(x=>`<b>${mfdEsc(x.nm)}</b> ${x.d>0?'+':''}${x.d}`).join(', ') + '.</p>';
 }
+
+/* Wilayah yang berbatasan dengan kabupaten lain (dihitung dari batas_sls.geojson MFD 2026-1).
+   Baris: [kecamatan, desa, dusun/SLS, idsubsls, panjang batas (m), arah dominan perkiraan] */
+const BATAS_KAB = [["ALLA","PANA","DUSUN SALUBARANI","7316050024000202",1012,"Utara"],["ALLA","PANA","DUSUN SALUBARANI","7316050024000201",1827,"Utara"],["ANGGERAJA","SINGKI","DUSUN SINGKI","7316040009000301",283,"Barat"],["BARAKA","BONE BONE","DUSUN PENDOKESAN","7316030023000300",1012,"Timur"],["BAROKO","BENTENG ALLA","DUSUN LANDO KADAWANG BAWAH","7316053005000400",1658,"Utara"],["BAROKO","BENTENG ALLA UTARA","DUSUN LOKO TOLEMO","7316053004000200",6,"Utara"],["BAROKO","BENTENG ALLA UTARA","DUSUN LOKO BULAN","7316053004000600",1121,"Utara"],["BAROKO","BENTENG ALLA UTARA","DUSUN RODO-RODO","7316053004000300",2583,"Utara"],["BAROKO","BENTENG ALLA UTARA","DUSUN TOUWE","7316053004000101",3381,"Utara"],["BAROKO","BENTENG ALLA UTARA","DUSUN TANGSA","7316053004000400",745,"Utara"],["BAROKO","BENTENG ALLA UTARA","DUSUN ALLA","7316053004000500",1404,"Utara"],["BAROKO","PATONGLOAN","DUSUN LEME","7316053003000400",1981,"Utara"],["BAROKO","PATONGLOAN","DUSUN KORANG","7316053003000300",652,"Utara"],["BAROKO","TONGKO","DUSUN KALIMBUA","7316053002000402",489,"Utara"],["BUNGIN","BANUA","DUSUN DODE","7316011009000300",4758,"Selatan"],["BUNGIN","BANUA","DUSUN ANNUNG","7316011009000100",3536,"Selatan"],["BUNGIN","BANUA","DUSUN SALU KATAPI","7316011009000200",1038,"Selatan"],["BUNGIN","BUNGIN","DUSUN PALEMBONGAN","7316011007000100",1457,"Timur"],["BUNGIN","SAWITO","DUSUN NATING","7316011008000300",3890,"Timur"],["BUNGIN","SAWITO","DUSUN KATABI","7316011008000400",15617,"Timur"],["BUNGIN","TALLANG RILAU","DUSUN BETTENG","7316011002000200",2135,"Selatan"],["BUNTU BATU","LATIMOJONG","DUSUN KARANGAN","7316031016000600",10303,"Timur"],["CENDANA","KARRANG","DUSUN MALLAGA","7316021002000400",4924,"Selatan"],["CENDANA","LEBANG","DUSUN GAREGE","7316021006000300",1506,"Selatan"],["CENDANA","LEBANG","DUSUN PANETTE","7316021006000400",1235,"Selatan"],["CENDANA","LEBANG","DUSUN LEBANG","7316021006000200",1545,"Selatan"],["CENDANA","LEBANG","DUSUN BISSAKAN","7316021006000100",1177,"Selatan"],["CENDANA","MALALIN","DUSUN PUDETE","7316021001000100",3061,"Selatan"],["CENDANA","PINANG","DUSUN KUNYI","7316021007000400",3311,"Barat"],["CURIO","BUNTU BARANA","DUSUN RANTE LIMBONG","7316051010000200",615,"Utara"],["CURIO","BUNTU BARANA","DUSUN BALABATU","7316051010000500",2613,"Utara"],["CURIO","BUNTU BARANA","DUSUN MALIBA","7316051010000600",3807,"Utara"],["CURIO","BUNTU BARANA","DUSUN SALUALA","7316051010000400",5207,"Utara"],["CURIO","BUNTU BARANA","DUSUN BUNTU KALOSI","7316051010000100",1147,"Utara"],["CURIO","PABALORAN","DUSUN LOLONGAN","7316051009000200",3133,"Utara"],["CURIO","PABALORAN","DUSUN TONDON","7316051009000100",495,"Utara"],["CURIO","PABALORAN","DUSUN BUNTU TANGNGA","7316051009000600",1225,"Utara"],["CURIO","PAROMBEAN","DUSUN LIBA","7316051007000200",648,"Utara"],["CURIO","PAROMBEAN","DUSUN BATU PIAK","7316051007000100",1874,"Utara"],["CURIO","PAROMBEAN","DUSUN BAU","7316051007000800",3021,"Utara"],["CURIO","PAROMBEAN","DUSUN BUNGA MENDOE","7316051007000500",6520,"Utara"],["CURIO","PAROMBEAN","DUSUN SARANG","7316051007000400",1428,"Timur"],["CURIO","SANGLEPONGAN","DUSUN TONGKONAN","7316051006000200",2442,"Timur"],["CURIO","TALLUNGURA","DUSUN KASISI","7316051005000400",4802,"Timur"],["ENREKANG","CEMBA","DUSUN CEMBA","7316020018000101",5142,"Barat"],["ENREKANG","TALLU BAMBA","DUSUN JALIKKO","7316020022000300",3152,"Barat"],["ENREKANG","TALLU BAMBA","DUSUN KALIDONG","7316020022000500",2980,"Barat"],["ENREKANG","TALLU BAMBA","DUSUN PANASSANG","7316020022000600",8189,"Barat"],["ENREKANG","TALLU BAMBA","DUSUN SURAKAN","7316020022000400",4862,"Barat"],["ENREKANG","TUNGKA","DUSUN TAPUAN","7316020019000400",2738,"Barat"],["ENREKANG","TUNGKA","DUSUN GALUNG","7316020019000300",3270,"Barat"],["MAIWA","BARINGIN","DUSUN GALISO","7316010015000300",847,"Selatan"],["MAIWA","BARINGIN","DUSUN BOTTO CENDANA","7316010015000400",3430,"Selatan"],["MAIWA","BARINGIN","DUSUN BARINGIN","7316010015000200",4422,"Selatan"],["MAIWA","BATU MILA","DUSUN MALINO 2","7316010008000302",4300,"Selatan"],["MAIWA","BATU MILA","DUSUN BOTTO DENGEN","7316010008000100",3008,"Selatan"],["MAIWA","BOIYA","DUSUN BALAJONGA","7316010003000100",140,"Selatan"],["MAIWA","BOIYA","DUSUN SALO KALAMA","7316010003000300",6466,"Selatan"],["MAIWA","BOIYA","DUSUN BOIYA","7316010003000200",3523,"Selatan"],["MAIWA","LEBANI","DUSUN BONNE","7316010016000100",362,"Selatan"],["MAIWA","PATONDON SALU","DUSUN SALOKARAJA","7316010001000201",5004,"Selatan"],["MAIWA","PATONDON SALU","DUSUN JAMBU","7316010001000102",4901,"Selatan"],["MAIWA","PATONDON SALU","DUSUN JAMBU","7316010001000101",1714,"Selatan"],["MAIWA","SALO DUA","DUSUN BOLA PADANG","7316010002000100",2403,"Selatan"],["MAIWA","SALO DUA","DUSUN KABO TUA","7316010002000300",542,"Selatan"],["MAIWA","SALO DUA","DUSUN SALO DUA","7316010002000200",5605,"Selatan"],["MAIWA","TAPONG","DUSUN TEMPE 1","7316010010000200",704,"Selatan"],["MAIWA","TUNCUNG","DUSUN JAMBU","7316010004000400",2758,"Selatan"],["MAIWA","TUNCUNG","DUSUN PARAJA","7316010004000300",10375,"Selatan"],["MASALLE","BUNTU SARONG","DUSUN PATEKKONG","7316052001000102",729,"Barat"],["MASALLE","BUNTU SARONG","DUSUN PATEKKONG","7316052001000101",2610,"Barat"],["MASALLE","BUNTU SARONG","DUSUN PANGGANDANGAN","7316052001000200",1508,"Barat"],["MASALLE","MASALLE","DUSUN BULO","7316052002000600",2440,"Barat"],["MASALLE","MUNDAN","DUSUN RATTE AWO","7316052019000700",4715,"Barat"],["MASALLE","MUNDAN","DUSUN KARUNGANGA","7316052019000300",2839,"Utara"],["MASALLE","TONGKONAN BASSE","DUSUN BUNTU TALLU","7316052020000600",1292,"Utara"],["MASALLE","TONGKONAN BASSE","DUSUN BUNTU PODONG","7316052020000500",1337,"Utara"],["MASALLE","TONGKONAN BASSE","DUSUN TARIAN","7316052020000400",179,"Utara"]];
+function renderBorderKab(){
+  const box = document.getElementById('borderKabBox'); if(!box) return;
+  if(mfdVersion !== '2026_1'){ box.style.display='none'; return; }
+  box.style.display='';
+  const D = BATAS_KAB, uniq = a=>new Set(a).size;
+  document.getElementById('borderKabSub').textContent =
+    `${D.length} sub-SLS · ${uniq(D.map(r=>r[0]+'|'+r[1]+'|'+r[2]))} SLS · ${uniq(D.map(r=>r[0]+'|'+r[1]))} desa/kelurahan · ${uniq(D.map(r=>r[0]))} dari 12 kecamatan berbatasan langsung dengan kabupaten lain.`;
+  const per = {};
+  D.forEach(r=>{ const k=per[r[0]]||(per[r[0]]={d:new Set(),s:new Set(),ss:0,m:0}); k.d.add(r[1]); k.s.add(r[1]+'|'+r[2]); k.ss++; k.m+=r[4]; });
+  const kec = Object.keys(per).sort((a,b)=>per[b].ss-per[a].ss || a.localeCompare(b));
+  const t1 = '<table class="mini-tbl"><thead><tr><th>Kecamatan</th><th>Desa</th><th>SLS</th><th>Sub-SLS</th><th>Panjang batas (km)</th></tr></thead><tbody>' +
+    kec.map(n=>`<tr><td>${mfdEsc(n)}</td><td>${per[n].d.size}</td><td>${per[n].s.size}</td><td>${per[n].ss}</td><td>${(per[n].m/1000).toFixed(1).replace('.',',')}</td></tr>`).join('') + '</tbody></table>';
+  const arah = {};
+  D.forEach(r=>{ const k=arah[r[5]]||(arah[r[5]]={kec:new Set(),n:0}); k.kec.add(r[0]); k.n++; });
+  const tetangga = {Selatan:'Sidenreng Rappang',Barat:'Pinrang',Utara:'Tana Toraja',Timur:'Luwu'};
+  const t2 = '<table class="mini-tbl"><thead><tr><th>Arah (perkiraan)</th><th>Kabupaten tetangga yang mungkin</th><th>Kecamatan</th><th>Sub-SLS</th></tr></thead><tbody>' +
+    Object.keys(arah).map(a=>`<tr><td>${mfdEsc(a)}</td><td>${mfdEsc(tetangga[a]||'-')}</td><td>${[...arah[a].kec].map(mfdEsc).join(', ')}</td><td>${arah[a].n}</td></tr>`).join('') + '</tbody></table>';
+  document.getElementById('borderKabBody').innerHTML =
+    `<div class="bk-grid"><div style="overflow-x:auto;">${t1}</div><div style="overflow-x:auto;">${t2}</div></div>` +
+    '<p style="font-size:12.5px;color:var(--muted);margin:6px 0 0;">Arah dan nama kabupaten tetangga hanya perkiraan dari letak batas, bukan hasil pencocokan dengan batas kabupaten tetangga. Satu sub-SLS dihitung ke satu arah (batas terpanjang). Baraka dan Anggeraja hanya menyentuh batas sangat pendek, perlu dicek di peta.</p>';
+}
+(function(){
+  const b = document.getElementById('borderKabCsvBtn'); if(!b) return;
+  b.addEventListener('click', ()=> downloadCsv('sls_berbatasan_kabupaten.csv',
+    ['Kecamatan','Desa/Kelurahan','Dusun/SLS','ID SubSLS','Panjang batas kabupaten (m)','Arah dominan (perkiraan)'], BATAS_KAB));
+})();
 function renderMfdChangeBox(){
   const body = document.getElementById('mfdChangeBody'); if(!body) return;
   const c = MFD_CATATAN[mfdVersion] || {judul:'', ringkas:'', items:[]};
   document.getElementById('mfdChangeTitle').textContent = c.judul;
   body.innerHTML = mfdNotesHtml(c) + mfdSelisihKecamatanHtml();
+  renderBorderKab();
 }
 function openMfdNotes(){
   const c = MFD_CATATAN[mfdVersion] || {judul:'', ringkas:'', items:[]};
