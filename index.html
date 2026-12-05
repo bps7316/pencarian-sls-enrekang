@@ -631,7 +631,7 @@
         <button class="btn" type="button" data-peta="lengkap">🗺️ Peta Lengkap (detail, nama dusun)</button>
         <button class="btn outline" type="button" data-peta="ringkas">📄 Peta Ringkas (kecamatan, desa &amp; SLS, ringan)</button>
       </div>
-      <div id="wkBox" style="display:none;margin:0 0 10px;padding:8px 12px;border:1px solid #a9d8ef;border-radius:8px;background:#f1f9fe;font-size:13px;">
+      <div id="wkBox" class="staff-only" style="display:none;margin:0 0 10px;padding:8px 12px;border:1px solid #a9d8ef;border-radius:8px;background:#f1f9fe;font-size:13px;">
         <b>Pilih wilayah historis:</b>
         <span id="wkBtns" style="display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:8px;vertical-align:middle;"></span>
         <span id="wkAksi" style="display:none;margin-left:10px;">
@@ -646,6 +646,7 @@
           </div>
           <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <input type="search" id="wkSejCari" placeholder="Saring pemimpin / lokasi (ketik abad, nama, atau jenis)…" style="flex:1 1 220px;padding:5px 9px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;">
+            <button class="btn outline" type="button" id="wkSejGeo" style="padding:3px 10px;font-size:12px;" title="Unduh titik lokasi semua wilayah sebagai GeoJSON (untuk QGIS)">⬇ GeoJSON lokasi</button>
             <button class="btn outline" type="button" id="wkSejDoc" style="padding:3px 10px;font-size:12px;" title="Unduh catatan semua wilayah sebagai file Word">⬇ Word (.doc)</button>
           </div>
           <div id="wkSejTampil" style="margin-top:8px;font-size:14px;line-height:1.55;"></div>
@@ -655,7 +656,7 @@
             <textarea id="wkSejPemimpin" rows="7" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #b9c4cc;border-radius:6px;"></textarea>
             <label style="font-weight:700;font-size:13px;display:block;margin-top:8px;">Lokasi pemerintahan / kampung / pusat kerajaan (satu baris satu lokasi)</label>
             <div style="font-size:12px;color:var(--muted);margin:2px 0 4px;">Format: <code>nama | periode | lat, lng | keterangan | jenis</code> — contoh: <code>Kampung Maiwa | abad XVI–1905 | -3.5321, 119.9012 | tempat bertakhta | Pusat kerajaan</code>. Jenis: Pusat kerajaan, Pusat pemerintahan, Lokasi adat, Kampung, Situs bersejarah, Lainnya. Koordinat boleh kosong; bila diisi (salin dari Google Maps) lokasi muncul bernomor di peta.</div>
-            <div style="margin:0 0 4px;"><select id="wkSejJenis" style="padding:3px 6px;font-size:12px;border:1px solid #b9c4cc;border-radius:6px;" title="Jenis untuk penanda berikutnya"></select> <button class="btn outline" type="button" id="wkSejTandai" style="padding:3px 10px;font-size:12px;">📍 Tandai lokasi di peta</button> <span id="wkSejTandaiInfo" style="font-size:12px;color:#8a6200;"></span></div>
+            <div style="margin:0 0 4px;"><select id="wkSejJenis" style="padding:3px 6px;font-size:12px;border:1px solid #b9c4cc;border-radius:6px;" title="Jenis untuk penanda berikutnya"></select> <button class="btn outline" type="button" id="wkSejTandai" style="padding:3px 10px;font-size:12px;">📍 Tandai lokasi di peta</button> <label class="btn outline" style="cursor:pointer;font-weight:600;padding:3px 10px;font-size:12px;" title="Ganti daftar lokasi wilayah ini dengan titik dari file GeoJSON">⬆ Impor GeoJSON<input type="file" id="wkSejGeoIn" accept=".geojson,.json,application/geo+json,application/json" style="display:none;"></label> <span id="wkSejTandaiInfo" style="font-size:12px;color:#8a6200;"></span></div>
             <textarea id="wkSejLokasi" rows="5" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #b9c4cc;border-radius:6px;"></textarea>
             <label style="font-weight:700;font-size:13px;display:block;margin-top:8px;">Foto / dokumen (naskah lontara, situs, tokoh) — maksimal 8</label>
             <div style="margin:2px 0 4px;"><label class="btn outline" style="cursor:pointer;font-weight:600;padding:3px 10px;font-size:12px;">📷 Tambah foto<input type="file" id="wkSejFotoInput" accept="image/*" multiple style="display:none;"></label> <span id="wkSejFotoInfo" style="font-size:12px;color:var(--muted);">Foto diperkecil otomatis. Tulis keterangan tiap foto.</span></div>
@@ -1478,7 +1479,7 @@ const WK_JENIS = [
 function wkJenis(t){ t = String(t||'').trim().toLowerCase(); return WK_JENIS.find(j=>j.k.toLowerCase()===t) || WK_JENIS.find(j=>t && j.k.toLowerCase().startsWith(t)) || WK_JENIS[WK_JENIS.length-1]; }
 const WK_PROJ = { lonMin:119.68560995, latMax:-3.2372102, SX:7257.9327027060135, S:7271.534411488802 };   // sama dengan pembuatan peta_wilayah_ringkas.svg
 let wkSejData = {};
-try{ wkSejData = JSON.parse(localStorage.getItem('wk_sejarah')||'{}') || {}; }catch(e){}
+wkSejData = {};   // tidak disimpan di perangkat; dimuat dari server setelah login
 function wkEsc(t){ return String(t==null?'':t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function wkParse(d){
   const o = {pemimpin:[], lokasi:[], cerita:'', foto:[]};
@@ -1535,21 +1536,22 @@ function wkSejTampil(){
   document.getElementById('wkSejEdit').style.display = 'none';
   wkGambarLokasi();
   if(o.foto.length && !q) wkGaleriIsi(o.foto, 'wkSejGaleri');
+  try{ whRefresh(); }catch(e){}
 }
 async function wkSejMuat(){
-  if(!APPS_SCRIPT_URL) return;
+  if(!APPS_SCRIPT_URL || !authToken) return;   // catatan sejarah hanya untuk yang login
   try{
-    const r = await fetch(`${APPS_SCRIPT_URL}?sheet=sejarah&t=${Date.now()}`); const j = await r.json();
+    const r = await fetch(`${APPS_SCRIPT_URL}?sheet=sejarah&token=${encodeURIComponent(authToken)}&t=${Date.now()}`); const j = await r.json();
     if(!Array.isArray(j)) return;
     const d = {}; j.forEach(x=>{ if(x && WILAYAH_KERJA.some(w=>w.id===x.wilayah)) d[x.wilayah] = x; });
-    if(!j.length || Object.keys(d).length) wkSejData = d;   // abaikan balasan dari Code.gs lama yang bukan data sejarah try{ localStorage.setItem('wk_sejarah', JSON.stringify(d)); }catch(e){}
+    if(!j.length || Object.keys(d).length) wkSejData = d;   // abaikan balasan dari Code.gs lama yang bukan data sejarah 
   }catch(e){}
   wkSejTampil();
 }
 const wkFotoCache = {};
 async function wkAmbilFoto(id){
   if(wkFotoCache[id]) return wkFotoCache[id];
-  const r = await fetch(`${APPS_SCRIPT_URL}?sheet=sejarah_foto&id=${encodeURIComponent(id)}&t=${Date.now()}`); const j = await r.json();
+  const r = await fetch(`${APPS_SCRIPT_URL}?sheet=sejarah_foto&id=${encodeURIComponent(id)}&token=${encodeURIComponent(authToken)}&t=${Date.now()}`); const j = await r.json();
   if(!j || !j.success) throw new Error((j&&j.error)||'Foto tidak ditemukan');
   wkFotoCache[id] = j.data; return j.data;
 }
@@ -1585,6 +1587,45 @@ function wkDocUnduh(){
   h += '</body></html>';
   const u = URL.createObjectURL(new Blob(['\ufeff'+h],{type:'application/msword'})), a = document.createElement('a');
   a.href = u; a.download = 'sejarah_wilayah_historis_enrekang.doc'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000);
+}
+function wkGeoUnduh(){
+  const feats = [];
+  WILAYAH_KERJA.forEach(w=>{ wkParse(wkSejData[w.id]).lokasi.forEach((l,i)=>{ if(!isFinite(l.lat)||!isFinite(l.lng)) return;
+    feats.push({type:'Feature',properties:{wilayah:w.id,no:i+1,nama:l.nama||'',jenis:wkJenis(l.jenis).k,periode:l.periode||'',keterangan:l.ket||''},geometry:{type:'Point',coordinates:[+l.lng,+l.lat]}}); }); });
+  if(!feats.length){ try{ showToast('Belum ada lokasi berkoordinat untuk diunduh.','error'); }catch(e){} return; }
+  const blob = new Blob([JSON.stringify({type:'FeatureCollection',name:'lokasi_sejarah',features:feats},null,1)],{type:'application/geo+json'});
+  const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href=u; a.download='lokasi_sejarah.geojson'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000);
+}
+async function wkGeoImpor(file){
+  const inf = document.getElementById('wkSejTandaiInfo');
+  try{
+    const j = JSON.parse(await file.text());
+    const fs_ = (j.type==='FeatureCollection' ? j.features : [j]).filter(f=>f && f.geometry && f.geometry.type==='Point' && Array.isArray(f.geometry.coordinates));
+    const pakai = fs_.filter(f=>!f.properties || !f.properties.wilayah || f.properties.wilayah===wkAktif);
+    if(!pakai.length) throw new Error('tidak ada titik untuk wilayah ini');
+    const g = id=>document.getElementById(id), ta = g('wkSejLokasi');
+    const lama = wkLokasiBaris(ta.value), kunci = n=>String(n||'').trim().toLowerCase();
+    const baruList = pakai.map(f=>{ const p=f.properties||{}, c=f.geometry.coordinates; return {nama:String(p.nama||p.name||''), lat:+c[1], lng:+c[0], jenis:wkJenis(p.jenis).k, periode:String(p.periode||''), ket:String(p.keterangan||p.ket||'')}; });
+    const petaLama = {}; lama.forEach(l=>{ petaLama[kunci(l.nama)] = l; });
+    const petaBaru = {}; baruList.forEach(l=>{ petaBaru[kunci(l.nama)] = l; });
+    let tambah=[], ubah=[], sama=0;
+    baruList.forEach(n=>{ const o = petaLama[kunci(n.nama)]; if(!o) tambah.push(n.nama||'(tanpa nama)'); else if(Math.abs((o.lat||0)-n.lat)>1e-6 || Math.abs((o.lng||0)-n.lng)>1e-6 || o.jenis!==n.jenis || (o.periode||'')!==n.periode || (o.ket||'')!==n.ket) ubah.push(n.nama); else sama++; });
+    const hilang = lama.filter(l=>!petaBaru[kunci(l.nama)]).map(l=>l.nama||'(tanpa nama)');
+    const ring = (arr)=>arr.slice(0,8).join(', ')+(arr.length>8?' dan '+(arr.length-8)+' lainnya':'');
+    if(lama.length){
+      const pesan = 'Pratinjau impor untuk wilayah ini:\n\n'
+        + '• Titik baru: '+tambah.length+(tambah.length?' ('+ring(tambah)+')':'')+'\n'
+        + '• Titik berubah: '+ubah.length+(ubah.length?' ('+ring(ubah)+')':'')+'\n'
+        + '• Titik tidak berubah: '+sama+'\n'
+        + '• Titik LAMA yang akan HILANG (tidak ada di file): '+hilang.length+(hilang.length?' ('+ring(hilang)+')':'')+'\n\n'
+        + 'Lanjutkan mengganti daftar? (Belum tersimpan sampai Anda klik Simpan.)';
+      if(!confirm(pesan)) return;
+    }
+    ta.value = pakai.map(f=>{ const p=f.properties||{}, c=f.geometry.coordinates;
+      return [String(p.nama||p.name||'').replace(/\|/g,'/'), String(p.periode||'').replace(/\|/g,'/'), (+c[1]).toFixed(6)+', '+(+c[0]).toFixed(6), String(p.keterangan||p.ket||'').replace(/\|/g,'/'), wkJenis(p.jenis).k].join(' | '); }).join('\n');
+    wkGambarLokasi();
+    inf.textContent = pakai.length+' titik dimasukkan. Periksa daftarnya, lalu klik Simpan.';
+  }catch(e){ inf.textContent = 'Gagal impor: '+(e.message||'file tidak terbaca'); }
 }
 let wkTandaiAktif = false;
 function wkTandaiMati(){
@@ -1628,6 +1669,8 @@ document.addEventListener('click', e=>{
   g('wkSejJenis').innerHTML = WK_JENIS.map(j=>`<option>${j.k}</option>`).join('');
   g('wkSejCari').addEventListener('input', ()=>wkSejTampil());
   g('wkSejDoc').addEventListener('click', wkDocUnduh);
+  g('wkSejGeo').addEventListener('click', wkGeoUnduh);
+  g('wkSejGeoIn').addEventListener('change', e=>{ if(e.target.files[0]) wkGeoImpor(e.target.files[0]); e.target.value=''; });
   g('wkSejBatal').addEventListener('click', ()=>{
     wkFotoBaru.forEach(id=>{ postApi({sheet:'sejarah',action:'sejarah_foto_del',token:authToken,data:{id}}).catch(()=>{}); }); wkFotoBaru = [];
     g('wkSejEdit').style.display='none'; wkTandaiMati(); wkGambarLokasi();
@@ -1662,7 +1705,7 @@ document.addEventListener('click', e=>{
       if(r && r.authError){ forceLogout(); return; }
       if(!r || !r.success) throw new Error((r && r.error) || 'Gagal menyimpan');
       wkSejData[wkAktif] = { wilayah:wkAktif, teks, diperbarui_oleh:(typeof currentUser!=='undefined'&&currentUser)||'', diperbarui_waktu:r.waktu||'' };
-      try{ localStorage.setItem('wk_sejarah', JSON.stringify(wkSejData)); }catch(e){}
+      
       wkFotoBaru = []; wkTandaiMati(); wkSejTampil(); try{ showToast('Catatan sejarah disimpan.','success'); }catch(e){}
     }catch(e){ p.style.color='#b3261e'; p.textContent = 'Gagal: ' + (e.message||'periksa koneksi') + ' (pastikan Code.gs sudah diperbarui).'; }
   });
@@ -1997,7 +2040,7 @@ const MAP_STYLE = 'https://tiles.openfreemap.org/styles/bright';
    tidak pernah membongkar ulang peta, sehingga semua lapisan kustom (batas wilayah, klaster, dll.)
    TIDAK PERNAH hilang/perlu dipasang ulang, dan beralih mode jadi instan tanpa flicker. */
 // Prefix/nama layer kustom milik kita sendiri — TIDAK boleh ikut disembunyikan saat toggle Default/Satelit.
-const CUSTOM_LAYER_PREFIXES = ['esri-satellite', 'sls-boundaries', 'peta-sls', 'peta-desa', 'cluster', 'jalan-peta', 'kantor-', 'usulan-', 'bd-'];
+const CUSTOM_LAYER_PREFIXES = ['esri-satellite', 'sls-boundaries', 'peta-sls', 'peta-desa', 'cluster', 'jalan-peta', 'kantor-', 'usulan-', 'bd-', 'wh-'];
 function isCustomLayerId(id){
   return CUSTOM_LAYER_PREFIXES.some(p => id === p || id.indexOf(p) === 0);
 }
@@ -3315,6 +3358,7 @@ function ensureExtraLayers(map){
       });
     }
     try{ ensureUsulanLayer(map); }catch(e){}
+    try{ ensureWhLayer(map); }catch(e){}
     if(map._applyExtraVisibility) map._applyExtraVisibility();
   }catch(e){ console.warn('Gagal memasang lapisan tambahan:', e && e.message); }
 }
@@ -3379,28 +3423,76 @@ function addKantorSearchBox(map, containerId, section){
   section.appendChild(box);
 }
 
+
+/* ---------- Layer wilayah historis + lokasi sejarah di peta interaktif (khusus yang login) ---------- */
+var whMapList = [], whWilayahGeo = null, whWilayahMuat = false;
+const WH_WARNA = {maiwa:'#e3a72f', enrekang:'#2e7fc1', duri:'#1f6f63'};
+function whGeoLokasi(){
+  const fts = [];
+  try{ WILAYAH_KERJA.forEach(w=>{ wkParse(wkSejData[w.id]).lokasi.forEach((l,i)=>{ if(!isFinite(l.lat)||!isFinite(l.lng)) return;
+    const j = wkJenis(l.jenis); fts.push({type:'Feature',properties:{wilayah:w.id,no:i+1,nama:l.nama||'',jenis:j.k,warna:j.c,periode:l.periode||'',ket:l.ket||'',label:(i+1)+'. '+(l.nama||'')},geometry:{type:'Point',coordinates:[+l.lng,+l.lat]}}); }); }); }catch(e){}
+  return {type:'FeatureCollection',features:fts};
+}
+function ensureWhLayer(map){
+  if(!map || !map.getStyle()) return;
+  if(!map.getSource('wh-wilayah')){
+    const warna = ['match',['get','id'],'maiwa',WH_WARNA.maiwa,'enrekang',WH_WARNA.enrekang,'duri',WH_WARNA.duri,'#7a4fa0'];
+    map.addSource('wh-wilayah', {type:'geojson', data: whWilayahGeo || {type:'FeatureCollection',features:[]}});
+    map.addLayer({ id:'wh-fill', type:'fill', source:'wh-wilayah', layout:{visibility:'none'}, paint:{'fill-color':warna,'fill-opacity':0.13} });
+    map.addLayer({ id:'wh-line', type:'line', source:'wh-wilayah', layout:{visibility:'none'}, paint:{'line-color':warna,'line-width':3.5} });
+    try{ map.addLayer({ id:'wh-label', type:'symbol', source:'wh-wilayah', layout:{visibility:'none','text-field':['concat','Wilayah ',['get','nama']],'text-font':['Noto Sans Bold'],'text-size':16}, paint:{'text-color':'#1f2937','text-halo-color':'#ffffff','text-halo-width':2.2} }); }catch(e){}
+    map.addSource('wh-lokasi', {type:'geojson', data: whGeoLokasi()});
+    map.addLayer({ id:'wh-lokasi-circle', type:'circle', source:'wh-lokasi', layout:{visibility:'none'}, paint:{'circle-radius':8,'circle-color':['get','warna'],'circle-stroke-width':2.5,'circle-stroke-color':'#ffffff'} });
+    try{ map.addLayer({ id:'wh-lokasi-label', type:'symbol', source:'wh-lokasi', minzoom:10, layout:{visibility:'none','text-field':['get','label'],'text-font':['Noto Sans Bold'],'text-size':12,'text-offset':[0,1.1],'text-anchor':'top','text-max-width':9}, paint:{'text-color':'#1f2937','text-halo-color':'#ffffff','text-halo-width':2} }); }catch(e){}
+    map.on('click','wh-lokasi-circle',e=>{
+      const f = e.features && e.features[0]; if(!f) return; const p=f.properties;
+      new maplibregl.Popup({maxWidth:'280px'}).setLngLat(f.geometry.coordinates)
+        .setHTML('<b>'+wkEsc(p.nama)+'</b><br><span style="color:'+wkEsc(p.warna)+';font-weight:700;">'+wkEsc(p.jenis)+'</span>'+(p.periode?' · '+wkEsc(p.periode):'')+(p.ket?'<br><span style="font-size:12px;color:#555;">'+wkEsc(p.ket)+'</span>':'')+'<br><span style="font-size:11px;color:#777;">Wilayah '+wkEsc(p.wilayah)+'</span>').addTo(map);
+    });
+    map.on('mouseenter','wh-lokasi-circle',()=>{ map.getCanvas().style.cursor='pointer'; });
+    map.on('mouseleave','wh-lokasi-circle',()=>{ map.getCanvas().style.cursor=''; });
+  }
+  if(whMapList.indexOf(map)<0) whMapList.push(map);
+}
+function whRefresh(){
+  whMapList.forEach(m=>{ try{ const a=m.getSource('wh-lokasi'); if(a) a.setData(whGeoLokasi()); const b=m.getSource('wh-wilayah'); if(b && whWilayahGeo) b.setData(whWilayahGeo); }catch(e){} });
+}
+async function whMuat(map){
+  try{ ensureWhLayer(map); }catch(e){}
+  if(!whWilayahMuat){
+    whWilayahMuat = true;
+    try{ const r = await fetch('wilayah_historis.geojson', {cache:'no-cache'}); if(r.ok){ whWilayahGeo = await r.json(); } else whWilayahMuat = false; }catch(e){ whWilayahMuat = false; }
+  }
+  if(authToken && !Object.keys(wkSejData).length){ try{ await wkSejMuat(); }catch(e){} }
+  whRefresh();
+}
+
 function addExtraLayerToggles(map, containerId, section){
   const groups = [
     {key:'jalan',  label:'Jalan (kabupaten, kecamatan, desa)', color:'#e4572e', layers:['jalan-peta-line']},
     {key:'kdesa',  label:'Kantor Desa/Kelurahan', color:'#d62828', layers:['kantor-desa-circle','kantor-desa-label']},
     {key:'kkec',   label:'Kantor Kecamatan', color:'#0b3d91', layers:['kantor-kec-circle','kantor-kec-label']},
-    {key:'usulan', label:'Usulan perubahan (🟠 baru · 🔵 diproses · 🟢 diterima)', color:'#f59e0b', layers:['usulan-peta-circle','usulan-batas-fill','usulan-batas-line','usulan-batas-label']}
+    {key:'usulan', label:'Usulan perubahan (🟠 baru · 🔵 diproses · 🟢 diterima)', color:'#f59e0b', layers:['usulan-peta-circle','usulan-batas-fill','usulan-batas-line','usulan-batas-label']},
+    {key:'wh', staff:true, label:'Wilayah historis dan lokasi sejarah (Maiwa · Enrekang · Duri)', color:'#7a4fa0', layers:['wh-fill','wh-line','wh-label','wh-lokasi-circle','wh-lokasi-label']}
   ];
   groups.forEach(g=>{ extraVisible[containerId+'|'+g.key] = false; });
   function applyVisibility(){
     groups.forEach(g=>{
-      const vis = extraVisible[containerId+'|'+g.key];
+      const vis = extraVisible[containerId+'|'+g.key] && (!g.staff || currentRole!=='umum');
       g.layers.forEach(id=>{ if(map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis ? 'visible' : 'none'); });
     });
   }
   if(section){
     groups.forEach(g=>{
-      section.appendChild(makeSwitchRow(g.label, false, (checked)=>{
+      const rowEl = makeSwitchRow(g.label, false, (checked)=>{
         extraVisible[containerId+'|'+g.key] = checked;
         applyVisibility();
+        if(checked && g.key==='wh'){ try{ whMuat(map); }catch(e){} }
         if(checked && !extraLoadPromise) loadExtraData();
         if(checked && g.key==='usulan'){ try{ ensureUsulanLayer(map); if(!usRows.length) loadUsulan(); else usRefreshMaps(); }catch(e){} }
-      }, g.color));
+      }, g.color);
+      if(g.staff) rowEl.classList.add('staff-only');
+      section.appendChild(rowEl);
     });
     addKantorSearchBox(map, containerId, section);
   }
@@ -4561,6 +4653,8 @@ function setRole(role){
   rolePill.textContent = role==='umum' ? 'UMUM' : `${role.toUpperCase()} — ${currentUserName}`;
   rolePill.className = 'role-pill ' + role;
   try{ if(role==='admin' || usRows.length) loadUsulan(); }catch(e){}
+  try{ whMapList.forEach(m=>{ if(m._applyExtraVisibility) m._applyExtraVisibility(); }); }catch(e){}
+  try{ if(role==='umum'){ wkSejData = {}; whRefresh(); if(typeof setWilayahKerja==='function' && wkAktif!=='semua') setWilayahKerja('semua'); } else if(typeof wkSejMuat==='function') wkSejMuat(); }catch(e){}
   loginBtn.style.display = (role==='umum') ? 'inline-block' : 'none';
   logoutBtn.style.display = (role==='umum') ? 'none' : 'inline-block';
 }
