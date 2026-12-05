@@ -1341,7 +1341,7 @@ async function loadPetaInline(){
       host.innerHTML = await r.text();
       const sv = host.querySelector('svg'); if(sv){ sv.removeAttribute('width'); sv.removeAttribute('height'); sv.style.width='100%'; sv.style.height='auto'; }
       petaInlineLoaded = true;
-    }catch(e){ host.textContent = 'Peta ringkas belum tersedia.'; return; }
+    }catch(e){ host.textContent = location.protocol==='file:' ? 'Peta ringkas tidak bisa dimuat dari file yang dibuka langsung. Buka lewat alamat web aplikasi (https://bps7316.github.io/pencarian-sls-enrekang/).' : 'Peta ringkas belum tersedia (' + (e && e.message ? e.message : 'gagal dimuat') + '). Pastikan peta_wilayah_ringkas.svg sudah diunggah ke GitHub, lalu tekan Ctrl+Shift+R.'; return; }
   }
   applyPetaLayers();
 }
