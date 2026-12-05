@@ -1541,8 +1541,8 @@ async function wkSejMuat(){
   try{
     const r = await fetch(`${APPS_SCRIPT_URL}?sheet=sejarah&t=${Date.now()}`); const j = await r.json();
     if(!Array.isArray(j)) return;
-    const d = {}; j.forEach(x=>{ d[x.wilayah] = x; });
-    wkSejData = d; try{ localStorage.setItem('wk_sejarah', JSON.stringify(d)); }catch(e){}
+    const d = {}; j.forEach(x=>{ if(x && WILAYAH_KERJA.some(w=>w.id===x.wilayah)) d[x.wilayah] = x; });
+    if(!j.length || Object.keys(d).length) wkSejData = d;   // abaikan balasan dari Code.gs lama yang bukan data sejarah try{ localStorage.setItem('wk_sejarah', JSON.stringify(d)); }catch(e){}
   }catch(e){}
   wkSejTampil();
 }
