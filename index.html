@@ -641,7 +641,7 @@
         <div id="wkInfo" style="margin-top:4px;color:var(--muted);font-size:12.5px;"></div>
         <div id="wkSejarah" style="display:none;margin-top:10px;padding:10px 12px;border:1px solid #d6dde3;border-radius:8px;background:#fff;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <b id="wkSejJudul">Sejarah dan pusat pemerintahan</b>
+            <b id="wkSejJudul">Sejarah dan pusat pemerintahan</b> <span id="wkSejBadge" style="display:none;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;"></span>
             <button class="btn outline admin-only" type="button" id="wkSejUbah" style="padding:2px 10px;font-size:12px;margin-left:auto;">✏️ Tulis / ubah</button>
           </div>
           <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -651,6 +651,12 @@
           </div>
           <div id="wkSejTampil" style="margin-top:8px;font-size:14px;line-height:1.55;"></div>
           <div id="wkSejEdit" style="display:none;margin-top:8px;">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px;padding:8px 10px;background:#fff8e6;border:1px solid #ecd9a0;border-radius:8px;">
+              <label style="font-weight:700;font-size:13px;">Status catatan:</label>
+              <select id="wkSejStatus" style="padding:4px 8px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;"><option>Draf</option><option>Diperiksa</option><option>Final</option></select>
+              <input type="text" id="wkSejPemeriksa" maxlength="120" placeholder="Diperiksa oleh (nama tokoh / pihak berwenang)" style="flex:1 1 220px;padding:4px 8px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;">
+              <span style="font-size:12px;color:var(--muted);flex-basis:100%;">Draf = belum diperiksa. Diperiksa = sudah dibaca pihak berwenang. Final = disepakati dan siap dibagikan.</span>
+            </div>
             <label style="font-weight:700;font-size:13px;">Daftar pemimpin (satu baris satu orang, urut dari yang tertua)</label>
             <div style="font-size:12px;color:var(--muted);margin:2px 0 4px;">Format: <code>periode | nama | gelar / jabatan | catatan</code> — contoh: <code>Abad XIV (zaman Lontara) | La Tenri Bali | Arung Maiwa | pendiri</code>. Kolom boleh dikosongkan.</div>
             <textarea id="wkSejPemimpin" rows="7" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #b9c4cc;border-radius:6px;"></textarea>
@@ -1432,6 +1438,7 @@ function wkSerialize(){
     const fs = vb[2]/62, lh = fs*1.45, maxc = Math.floor(vb[2]/(fs*0.52));
     const bungkus = (t, indent)=>{ const out=[]; String(t).split('\n').forEach(par=>{ let cur=''; par.split(/\s+/).forEach(wd=>{ if((cur+' '+wd).trim().length>maxc-(indent||0)){ if(cur) out.push(cur); cur=wd; } else cur=(cur+' '+wd).trim(); }); out.push(cur); }); return out; };
     const L = []; // [teks, tebal]
+    L.push(['Status catatan: '+o.status+(o.pemeriksa?' (diperiksa oleh '+o.pemeriksa+')':''),1]); L.push(['',0]);
     if(o.pemimpin.length){ L.push(['Pemimpin dari masa ke masa',1]); o.pemimpin.forEach(p=>{ bungkus([p.periode,p.nama,p.gelar,p.catatan].filter(Boolean).join(' — '),2).forEach((t,i)=>L.push([(i?'    ':'• ')+t,0])); }); L.push(['',0]); }
     if(o.lokasi.length){ L.push(['Lokasi pemerintahan / kampung / pusat kerajaan',1]); o.lokasi.forEach((l,i)=>{ bungkus((i+1)+'. '+(l.nama||'')+' ['+wkJenis(l.jenis).k+']'+(l.periode?' ('+l.periode+')':'')+(l.ket?' — '+l.ket:''),4).forEach((t,k)=>L.push([(k?'    ':'')+t,0])); }); L.push(['',0]); }
     if(o.cerita){ L.push(['Cerita dan catatan',1]); bungkus(o.cerita,0).forEach(t=>L.push([t,0])); }
@@ -1472,6 +1479,8 @@ function wkUnduh(fmt){
 /* ---------- Catatan sejarah per wilayah historis (disimpan di Google Sheets tab 'sejarah'; ubah: Admin) ----------
    Isi kolom teks = JSON {pemimpin:[{periode,nama,gelar,catatan}], lokasi:[{nama,periode,lat,lng,ket}], cerita:''}.
    Teks lama yang bukan JSON dianggap sebagai cerita. */
+const WK_STATUS = ['Draf','Diperiksa','Final'];
+const WK_STATUS_WARNA = {Draf:['#fff1d6','#8a5a00'], Diperiksa:['#e1efff','#0b4a9c'], Final:['#e0f4e4','#1b6b2f']};
 const WK_JENIS = [
   {k:'Pusat kerajaan',c:'#e3a72f'}, {k:'Pusat pemerintahan',c:'#1f6f63'}, {k:'Lokasi adat',c:'#c0392b'},
   {k:'Kampung',c:'#2e7fc1'}, {k:'Situs bersejarah',c:'#7a4fa0'}, {k:'Lainnya',c:'#6b7780'}
@@ -1482,10 +1491,10 @@ let wkSejData = {};
 wkSejData = {};   // tidak disimpan di perangkat; dimuat dari server setelah login
 function wkEsc(t){ return String(t==null?'':t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function wkParse(d){
-  const o = {pemimpin:[], lokasi:[], cerita:'', foto:[]};
+  const o = {pemimpin:[], lokasi:[], cerita:'', foto:[], status:'Draf', pemeriksa:''};
   if(!d || !d.teks) return o;
   const t = String(d.teks).replace(/^'/,'');
-  try{ const j = JSON.parse(t); if(j && typeof j==='object'){ o.pemimpin = Array.isArray(j.pemimpin)?j.pemimpin:[]; o.lokasi = Array.isArray(j.lokasi)?j.lokasi:[]; o.cerita = j.cerita||''; o.foto = Array.isArray(j.foto)?j.foto:[]; return o; } }catch(e){}
+  try{ const j = JSON.parse(t); if(j && typeof j==='object'){ o.pemimpin = Array.isArray(j.pemimpin)?j.pemimpin:[]; o.lokasi = Array.isArray(j.lokasi)?j.lokasi:[]; o.cerita = j.cerita||''; o.foto = Array.isArray(j.foto)?j.foto:[]; o.status = WK_STATUS.includes(j.status)?j.status:'Draf'; o.pemeriksa = j.pemeriksa||''; return o; } }catch(e){}
   o.cerita = t; return o;
 }
 function wkKeBaris(arr, keys){ return (arr||[]).map(x=>keys.map(k=>x[k]==null?'':x[k]).join(' | ').replace(/( \| )+$/,'')).join('\n'); }
@@ -1531,6 +1540,9 @@ function wkSejTampil(){
   if(o.cerita && (!q || o.cerita.toLowerCase().includes(q))) h += '<div style="font-weight:700;margin:10px 0 4px;">Cerita dan catatan</div><div style="white-space:pre-wrap;">' + wkEsc(o.cerita) + '</div>';
   if(!ada) h = '<span style="color:var(--muted);">Belum ada catatan. Admin dapat menulis daftar pemimpin, lokasi pemerintahan atau adat, foto, dan cerita dari dahulu sampai sekarang.</span>';
   else if(q && !pem.length && !lok.length && !(o.cerita||'').toLowerCase().includes(q)) h += '<span style="color:var(--muted);">Tidak ada yang cocok.</span>';
+  const bd = document.getElementById('wkSejBadge');
+  if(ada){ const c = WK_STATUS_WARNA[o.status]||WK_STATUS_WARNA.Draf; bd.textContent = o.status + (o.pemeriksa && o.status!=='Draf' ? ' · ' + o.pemeriksa : ''); bd.style.background=c[0]; bd.style.color=c[1]; bd.style.display=''; } else bd.style.display='none';
+  if(ada && o.status==='Draf') h = '<div style="margin:0 0 8px;padding:6px 10px;background:#fff1d6;color:#8a5a00;border-radius:6px;font-size:13px;">Catatan ini masih <b>draf</b> dan belum diperiksa. Jangan dikutip sebagai fakta sebelum berstatus Diperiksa atau Final.</div>' + h;
   document.getElementById('wkSejTampil').innerHTML = h;
   document.getElementById('wkSejMeta').textContent = d && d.diperbarui_waktu ? 'Diperbarui ' + d.diperbarui_waktu.replace('T',' ').slice(0,16) + (d.diperbarui_oleh ? ' oleh ' + d.diperbarui_oleh : '') : '';
   document.getElementById('wkSejEdit').style.display = 'none';
@@ -1579,6 +1591,7 @@ function wkDocUnduh(){
     const o = wkParse(wkSejData[w.id]);
     h += `<h2>Wilayah ${wkEsc(w.nama)} <span style="font-weight:normal;font-size:10pt">(${wkEsc(w.ket)})</span></h2>`;
     if(!(o.pemimpin.length||o.lokasi.length||o.cerita||o.foto.length)){ h += '<p><i>Belum ada catatan.</i></p>'; return; }
+    h += `<p><b>Status catatan: ${wkEsc(o.status)}</b>${o.pemeriksa?' — diperiksa oleh '+wkEsc(o.pemeriksa):''}${o.status==='Draf'?' <i>(belum diperiksa; jangan dikutip sebagai fakta)</i>':''}</p>`;
     if(o.pemimpin.length) h += '<h3>Pemimpin dari masa ke masa</h3><table><tr><th>Periode</th><th>Nama</th><th>Gelar / jabatan</th><th>Catatan</th></tr>' + o.pemimpin.map(p=>`<tr><td>${wkEsc(p.periode)}</td><td>${wkEsc(p.nama)}</td><td>${wkEsc(p.gelar)}</td><td>${wkEsc(p.catatan)}</td></tr>`).join('') + '</table>';
     if(o.lokasi.length) h += '<h3>Lokasi pemerintahan, adat, dan kampung</h3><table><tr><th>No</th><th>Nama</th><th>Jenis</th><th>Periode</th><th>Koordinat</th><th>Keterangan</th></tr>' + o.lokasi.map((l,i)=>`<tr><td>${i+1}</td><td>${wkEsc(l.nama)}</td><td>${wkEsc(wkJenis(l.jenis).k)}</td><td>${wkEsc(l.periode)}</td><td>${isFinite(l.lat)&&isFinite(l.lng)?l.lat+', '+l.lng:''}</td><td>${wkEsc(l.ket)}</td></tr>`).join('') + '</table>';
     if(o.foto.length) h += '<h3>Foto dan dokumen</h3><ul>' + o.foto.map(f=>`<li>${wkEsc(f.ket||'(tanpa keterangan)')}</li>`).join('') + '</ul><p><i>Berkas foto tersimpan di folder Drive “Foto Sejarah Wilayah Enrekang”.</i></p>';
@@ -1662,6 +1675,7 @@ document.addEventListener('click', e=>{
     g('wkSejPemimpin').value = wkKeBaris(o.pemimpin, KP);
     g('wkSejLokasi').value = o.lokasi.map(l=>[l.nama||'', l.periode||'', isFinite(l.lat)&&isFinite(l.lng)?(l.lat+', '+l.lng):'', l.ket||'', wkJenis(l.jenis).k].join(' | ')).join('\n');
     wkFotoEdit = (o.foto||[]).map(f=>({id:f.id,ket:f.ket||''})); wkFotoBaru = []; wkFotoEditRender();
+    g('wkSejStatus').value = o.status; g('wkSejPemeriksa').value = o.pemeriksa;
     g('wkSejCerita').value = o.cerita || '';
     g('wkSejPesan').textContent=''; g('wkSejEdit').style.display='';
     wkGambarLokasi();
@@ -1698,7 +1712,7 @@ document.addEventListener('click', e=>{
   g('wkSejSimpan').addEventListener('click', async ()=>{
     const p = g('wkSejPesan'); p.style.color='var(--muted)'; p.textContent='Menyimpan…';
     try{
-      const obj = { pemimpin:wkDariBaris(g('wkSejPemimpin').value, KP), lokasi:wkLokasiBaris(g('wkSejLokasi').value), cerita:g('wkSejCerita').value.trim(), foto:wkFotoEdit.map(f=>({id:f.id,ket:(f.ket||'').trim()})) };
+      const obj = { pemimpin:wkDariBaris(g('wkSejPemimpin').value, KP), lokasi:wkLokasiBaris(g('wkSejLokasi').value), cerita:g('wkSejCerita').value.trim(), foto:wkFotoEdit.map(f=>({id:f.id,ket:(f.ket||'').trim()})), status:g('wkSejStatus').value, pemeriksa:g('wkSejPemeriksa').value.trim() };
       const teks = JSON.stringify(obj);
       if(teks.length > 38000) throw new Error('Terlalu panjang ('+teks.length+' karakter, maksimal 38.000). Ringkas sebagian.');
       const r = await postApi({ sheet:'sejarah', action:'sejarah_set', token:authToken, data:{ wilayah:wkAktif, teks } });
