@@ -642,7 +642,14 @@
         <div id="wkSejarah" style="display:none;margin-top:10px;padding:10px 12px;border:1px solid #d6dde3;border-radius:8px;background:#fff;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <b id="wkSejJudul">Sejarah dan pusat pemerintahan</b> <span id="wkSejBadge" style="display:none;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;"></span>
-            <button class="btn outline admin-only" type="button" id="wkSejUbah" style="padding:2px 10px;font-size:12px;margin-left:auto;">✏️ Tulis / ubah</button>
+            <button class="btn outline" type="button" id="wkSejUbah" style="display:none;padding:2px 10px;font-size:12px;margin-left:auto;">✏️ Tulis / ubah</button>
+          </div>
+          <div id="wkSejVersiBar" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <label style="font-weight:700;font-size:13px;">Versi:</label>
+            <select id="wkSejVersi" style="padding:4px 8px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;max-width:100%;"></select>
+            <button class="btn outline" type="button" id="wkSejVersiBaru" style="display:none;padding:3px 10px;font-size:12px;">＋ Versi baru</button>
+            <button class="btn outline" type="button" id="wkSejVersiHapus" style="display:none;padding:3px 10px;font-size:12px;color:#b3261e;border-color:#b3261e;">Hapus versi ini</button>
+            <span id="wkSejSumberInfo" style="flex-basis:100%;font-size:12.5px;color:var(--muted);"></span>
           </div>
           <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <input type="search" id="wkSejCari" placeholder="Saring pemimpin / lokasi (ketik abad, nama, atau jenis)…" style="flex:1 1 220px;padding:5px 9px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;">
@@ -652,6 +659,8 @@
           <div id="wkSejTampil" style="margin-top:8px;font-size:14px;line-height:1.55;"></div>
           <div id="wkSejEdit" style="display:none;margin-top:8px;">
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px;padding:8px 10px;background:#fff8e6;border:1px solid #ecd9a0;border-radius:8px;">
+              <input type="text" id="wkSejNamaVersi" maxlength="80" placeholder="Nama versi (mis. Versi Lontara, Versi tutur Duri)" style="flex:1 1 250px;padding:4px 8px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;">
+              <input type="text" id="wkSejSumber" maxlength="200" placeholder="Sumber / rujukan versi ini (naskah, buku, narasumber)" style="flex:1 1 300px;padding:4px 8px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;">
               <label style="font-weight:700;font-size:13px;">Status catatan:</label>
               <select id="wkSejStatus" style="padding:4px 8px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;"><option>Draf</option><option>Diperiksa</option><option>Final</option></select>
               <input type="text" id="wkSejPemeriksa" maxlength="120" placeholder="Diperiksa oleh (nama tokoh / pihak berwenang)" style="flex:1 1 220px;padding:4px 8px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;">
@@ -676,6 +685,14 @@
             </div>
           </div>
           <div id="wkSejMeta" style="margin-top:6px;font-size:12px;color:var(--muted);"></div>
+          <div id="wkSejPenBox" class="admin-only" style="display:none;margin-top:10px;padding:8px 10px;border:1px dashed #b9c4cc;border-radius:8px;font-size:13px;">
+            <b>Penyunting sejarah</b> <span style="color:var(--muted);">(nama akun yang boleh mengisi catatan, pisahkan dengan koma; Admin selalu boleh)</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+              <input type="text" id="wkPenInput" placeholder="contoh: budi, andi" style="flex:1 1 240px;padding:4px 8px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;">
+              <button class="btn" type="button" id="wkPenSimpan" style="padding:3px 12px;">Simpan penyunting</button>
+              <span id="wkPenPesan" style="font-size:12.5px;align-self:center;"></span>
+            </div>
+          </div>
         </div>
       </div>
       <div id="petaLayerBox" style="display:none;margin:0 0 10px;padding:8px 12px;border:1px solid #d6dde3;border-radius:8px;background:#f7fafc;font-size:13px;line-height:1.9;">
@@ -1432,13 +1449,13 @@ function wkSerialize(){
   const vb = sv.getAttribute('viewBox').split(' ').map(Number);
   c.querySelectorAll('metadata').forEach(m=>m.remove());
   // blok catatan sejarah di bawah peta
-  const w = WILAYAH_KERJA.find(x=>x.id===wkAktif), o = w ? wkParse(wkSejData[w.id]) : null;
+  const w = WILAYAH_KERJA.find(x=>x.id===wkAktif), o = w ? wkParseW(w.id) : null;
   let tinggi = vb[3];
   if(o && (o.pemimpin.length||o.lokasi.length||o.cerita)){
     const fs = vb[2]/62, lh = fs*1.45, maxc = Math.floor(vb[2]/(fs*0.52));
     const bungkus = (t, indent)=>{ const out=[]; String(t).split('\n').forEach(par=>{ let cur=''; par.split(/\s+/).forEach(wd=>{ if((cur+' '+wd).trim().length>maxc-(indent||0)){ if(cur) out.push(cur); cur=wd; } else cur=(cur+' '+wd).trim(); }); out.push(cur); }); return out; };
     const L = []; // [teks, tebal]
-    L.push(['Status catatan: '+o.status+(o.pemeriksa?' (diperiksa oleh '+o.pemeriksa+')':''),1]); L.push(['',0]);
+    L.push(['Versi: '+o.nama+(o.sumber?' — sumber: '+o.sumber:''),1]); L.push(['Status catatan: '+o.status+(o.pemeriksa?' (diperiksa oleh '+o.pemeriksa+')':''),1]); L.push(['',0]);
     if(o.pemimpin.length){ L.push(['Pemimpin dari masa ke masa',1]); o.pemimpin.forEach(p=>{ bungkus([p.periode,p.nama,p.gelar,p.catatan].filter(Boolean).join(' — '),2).forEach((t,i)=>L.push([(i?'    ':'• ')+t,0])); }); L.push(['',0]); }
     if(o.lokasi.length){ L.push(['Lokasi pemerintahan / kampung / pusat kerajaan',1]); o.lokasi.forEach((l,i)=>{ bungkus((i+1)+'. '+(l.nama||'')+' ['+wkJenis(l.jenis).k+']'+(l.periode?' ('+l.periode+')':'')+(l.ket?' — '+l.ket:''),4).forEach((t,k)=>L.push([(k?'    ':'')+t,0])); }); L.push(['',0]); }
     if(o.cerita){ L.push(['Cerita dan catatan',1]); bungkus(o.cerita,0).forEach(t=>L.push([t,0])); }
@@ -1490,13 +1507,22 @@ const WK_PROJ = { lonMin:119.68560995, latMax:-3.2372102, SX:7257.9327027060135,
 let wkSejData = {};
 wkSejData = {};   // tidak disimpan di perangkat; dimuat dari server setelah login
 function wkEsc(t){ return String(t==null?'':t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-function wkParse(d){
-  const o = {pemimpin:[], lokasi:[], cerita:'', foto:[], status:'Draf', pemeriksa:''};
-  if(!d || !d.teks) return o;
-  const t = String(d.teks).replace(/^'/,'');
-  try{ const j = JSON.parse(t); if(j && typeof j==='object'){ o.pemimpin = Array.isArray(j.pemimpin)?j.pemimpin:[]; o.lokasi = Array.isArray(j.lokasi)?j.lokasi:[]; o.cerita = j.cerita||''; o.foto = Array.isArray(j.foto)?j.foto:[]; o.status = WK_STATUS.includes(j.status)?j.status:'Draf'; o.pemeriksa = j.pemeriksa||''; return o; } }catch(e){}
-  o.cerita = t; return o;
+let wkVersiIdx = {}, wkPenyunting = [];
+function wkNorm(j, nama){
+  j = j || {};
+  return { nama: j.nama || nama || 'Versi utama', sumber: j.sumber || '',
+    pemimpin: Array.isArray(j.pemimpin)?j.pemimpin:[], lokasi: Array.isArray(j.lokasi)?j.lokasi:[], cerita: j.cerita||'', foto: Array.isArray(j.foto)?j.foto:[],
+    status: WK_STATUS.includes(j.status)?j.status:'Draf', pemeriksa: j.pemeriksa||'' };
 }
+function wkParseAll(d){
+  if(!d || !d.teks) return [wkNorm(null,'Versi utama')];
+  const t = String(d.teks).replace(/^'/,'');
+  try{ const j = JSON.parse(t); if(j && typeof j==='object'){ if(Array.isArray(j.versi) && j.versi.length) return j.versi.map((v,i)=>wkNorm(v,'Versi '+(i+1))); return [wkNorm(j,'Versi utama')]; } }catch(e){}
+  return [Object.assign(wkNorm(null,'Versi utama'),{cerita:t})];
+}
+function wkParse(d, vi){ const all = wkParseAll(d); return all[Math.max(0, Math.min(vi==null?0:vi, all.length-1))]; }
+function wkParseW(wid){ return wkParse(wkSejData[wid], wkVersiIdx[wid]||0); }
+function wkBolehEdit(){ return currentRole==='admin' || (currentRole!=='umum' && wkPenyunting.includes(String(currentUserName||'').toLowerCase())); }
 function wkKeBaris(arr, keys){ return (arr||[]).map(x=>keys.map(k=>x[k]==null?'':x[k]).join(' | ').replace(/( \| )+$/,'')).join('\n'); }
 function wkDariBaris(txt, keys){
   return String(txt||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{ const p=l.split('|').map(x=>x.trim()), o={}; keys.forEach((k,i)=>{ o[k]=p[i]||''; }); return o; });
@@ -1515,7 +1541,7 @@ function wkGambarLokasi(){
   const lama = sv.querySelector('#wkLokasi'); if(lama) lama.remove();
   const w = WILAYAH_KERJA.find(x=>x.id===wkAktif); if(!w) return;
   const ed = document.getElementById('wkSejEdit'), sedangEdit = ed && ed.style.display!=='none';
-  const o = sedangEdit ? {lokasi:wkLokasiBaris(document.getElementById('wkSejLokasi').value)} : wkParse(wkSejData[w.id]); const NS='http://www.w3.org/2000/svg';
+  const o = sedangEdit ? {lokasi:wkLokasiBaris(document.getElementById('wkSejLokasi').value)} : wkParseW(w.id); const NS='http://www.w3.org/2000/svg';
   const vb = sv.getAttribute('viewBox').split(' ').map(Number), r = Math.max(vb[2],vb[3])/90;
   const g = document.createElementNS(NS,'g'); g.setAttribute('id','wkLokasi');
   o.lokasi.forEach((l,i)=>{ const p=wkXY(l); if(!p) return;
@@ -1527,8 +1553,16 @@ function wkSejTampil(){
   const w = WILAYAH_KERJA.find(x=>x.id===wkAktif);
   if(!w){ box.style.display='none'; return; }
   box.style.display='';
-  const d = wkSejData[w.id], o = wkParse(d), ada = o.pemimpin.length||o.lokasi.length||o.cerita||o.foto.length;
+  const d = wkSejData[w.id], o = wkParseW(w.id), ada = o.pemimpin.length||o.lokasi.length||o.cerita||o.foto.length;
   document.getElementById('wkSejJudul').textContent = 'Sejarah dan pusat pemerintahan — Wilayah ' + w.nama;
+  { const semua = wkParseAll(d), sel = document.getElementById('wkSejVersi'), idx = Math.min(wkVersiIdx[w.id]||0, semua.length-1); wkVersiIdx[w.id] = idx;
+    sel.innerHTML = semua.map((v,i)=>`<option value="${i}">${wkEsc(v.nama)} (${wkEsc(v.status)})</option>`).join(''); sel.value = String(idx);
+    document.getElementById('wkSejSumberInfo').textContent = o.sumber ? 'Sumber: ' + o.sumber : '';
+    const boleh = wkBolehEdit();
+    document.getElementById('wkSejUbah').style.display = boleh ? '' : 'none';
+    document.getElementById('wkSejVersiBaru').style.display = boleh ? '' : 'none';
+    document.getElementById('wkSejVersiHapus').style.display = (boleh && semua.length>1) ? '' : 'none';
+    const pb = document.getElementById('wkSejPenBox'); if(pb){ pb.style.display = currentRole==='admin' ? '' : 'none'; const pi = document.getElementById('wkPenInput'); if(pi && document.activeElement!==pi) pi.value = wkPenyunting.join(', '); } }
   const q = (document.getElementById('wkSejCari')||{value:''}).value.trim().toLowerCase();
   const cocok = obj => !q || Object.values(obj).join(' ').toLowerCase().includes(q);
   const pem = o.pemimpin.filter(cocok), lok = o.lokasi.map((l,i)=>({l,i})).filter(x=>cocok(x.l));
@@ -1556,6 +1590,7 @@ async function wkSejMuat(){
     const r = await fetch(`${APPS_SCRIPT_URL}?sheet=sejarah&token=${encodeURIComponent(authToken)}&t=${Date.now()}`); const j = await r.json();
     if(!Array.isArray(j)) return;
     const d = {}; j.forEach(x=>{ if(x && WILAYAH_KERJA.some(w=>w.id===x.wilayah)) d[x.wilayah] = x; });
+    const pr = j.find(x=>x && x.wilayah==='_penyunting'); if(pr) wkPenyunting = String(pr.teks||'').split(',').map(t=>t.trim().toLowerCase()).filter(Boolean);
     if(!j.length || Object.keys(d).length) wkSejData = d;   // abaikan balasan dari Code.gs lama yang bukan data sejarah 
   }catch(e){}
   wkSejTampil();
@@ -1588,14 +1623,16 @@ function wkDocUnduh(){
   const hari = new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
   let h = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Sejarah Wilayah Historis Kabupaten Enrekang</title><style>body{font-family:Calibri,Arial;font-size:11pt}h1{font-size:18pt}h2{font-size:14pt;margin-top:18pt;color:#12302B}table{border-collapse:collapse}td,th{border:1px solid #999;padding:3pt 6pt;font-size:10pt;vertical-align:top}th{background:#eee}</style></head><body><h1>Sejarah dan Pusat Pemerintahan — Wilayah Historis Kabupaten Enrekang</h1><p>Dicetak dari aplikasi Cari SLS, ${wkEsc(hari)}.</p>`;
   WILAYAH_KERJA.forEach(w=>{
-    const o = wkParse(wkSejData[w.id]);
     h += `<h2>Wilayah ${wkEsc(w.nama)} <span style="font-weight:normal;font-size:10pt">(${wkEsc(w.ket)})</span></h2>`;
-    if(!(o.pemimpin.length||o.lokasi.length||o.cerita||o.foto.length)){ h += '<p><i>Belum ada catatan.</i></p>'; return; }
+    wkParseAll(wkSejData[w.id]).forEach(o=>{
+    h += `<h3 style="color:#7a4fa0">Versi: ${wkEsc(o.nama)}${o.sumber?' <span style="font-weight:normal;font-size:10pt">— sumber: '+wkEsc(o.sumber)+'</span>':''}</h3>`;
+    if(!(o.pemimpin.length||o.lokasi.length||o.cerita||o.foto.length)){ h += '<p><i>Belum ada catatan pada versi ini.</i></p>'; return; }
     h += `<p><b>Status catatan: ${wkEsc(o.status)}</b>${o.pemeriksa?' — diperiksa oleh '+wkEsc(o.pemeriksa):''}${o.status==='Draf'?' <i>(belum diperiksa; jangan dikutip sebagai fakta)</i>':''}</p>`;
     if(o.pemimpin.length) h += '<h3>Pemimpin dari masa ke masa</h3><table><tr><th>Periode</th><th>Nama</th><th>Gelar / jabatan</th><th>Catatan</th></tr>' + o.pemimpin.map(p=>`<tr><td>${wkEsc(p.periode)}</td><td>${wkEsc(p.nama)}</td><td>${wkEsc(p.gelar)}</td><td>${wkEsc(p.catatan)}</td></tr>`).join('') + '</table>';
     if(o.lokasi.length) h += '<h3>Lokasi pemerintahan, adat, dan kampung</h3><table><tr><th>No</th><th>Nama</th><th>Jenis</th><th>Periode</th><th>Koordinat</th><th>Desa / Kecamatan sekarang</th><th>Keterangan</th></tr>' + o.lokasi.map((l,i)=>{ const a = wkCariWilayah(+l.lat,+l.lng)||{}; return `<tr><td>${i+1}</td><td>${wkEsc(l.nama)}</td><td>${wkEsc(wkJenis(l.jenis).k)}</td><td>${wkEsc(l.periode)}</td><td>${isFinite(l.lat)&&isFinite(l.lng)?l.lat+', '+l.lng:''}</td><td>${wkEsc([a.desa,a.kecamatan].filter(Boolean).join(', '))}</td><td>${wkEsc(l.ket)}</td></tr>`; }).join('') + '</table>';
     if(o.foto.length) h += '<h3>Foto dan dokumen</h3><ul>' + o.foto.map(f=>`<li>${wkEsc(f.ket||'(tanpa keterangan)')}</li>`).join('') + '</ul><p><i>Berkas foto tersimpan di folder Drive “Foto Sejarah Wilayah Enrekang”.</i></p>';
     if(o.cerita) h += '<h3>Cerita dan catatan</h3>' + o.cerita.split('\n').map(t=>`<p>${wkEsc(t)}</p>`).join('');
+      });
   });
   h += '</body></html>';
   const u = URL.createObjectURL(new Blob(['\ufeff'+h],{type:'application/msword'})), a = document.createElement('a');
@@ -1620,8 +1657,8 @@ function wkCariWilayah(lat, lng){
 }
 function wkGeoUnduh(){
   const feats = [];
-  WILAYAH_KERJA.forEach(w=>{ wkParse(wkSejData[w.id]).lokasi.forEach((l,i)=>{ if(!isFinite(l.lat)||!isFinite(l.lng)) return;
-    feats.push({type:'Feature',properties:Object.assign({wilayah:w.id,no:i+1,nama:l.nama||'',jenis:wkJenis(l.jenis).k,periode:l.periode||'',keterangan:l.ket||''}, (()=>{ const a=wkCariWilayah(+l.lat,+l.lng)||{}; return {kecamatan:a.kecamatan||'',desa:a.desa||'',sls:a.sls||'',idsubsls:a.idsubsls||''}; })()),geometry:{type:'Point',coordinates:[+l.lng,+l.lat]}}); }); });
+  WILAYAH_KERJA.forEach(w=>{ wkParseAll(wkSejData[w.id]).forEach(vv=>vv.lokasi.forEach((l,i)=>{ if(!isFinite(l.lat)||!isFinite(l.lng)) return;
+    feats.push({type:'Feature',properties:Object.assign({wilayah:w.id,versi:vv.nama,no:i+1,nama:l.nama||'',jenis:wkJenis(l.jenis).k,periode:l.periode||'',keterangan:l.ket||''}, (()=>{ const a=wkCariWilayah(+l.lat,+l.lng)||{}; return {kecamatan:a.kecamatan||'',desa:a.desa||'',sls:a.sls||'',idsubsls:a.idsubsls||''}; })()),geometry:{type:'Point',coordinates:[+l.lng,+l.lat]}}); })); });
   if(!feats.length){ try{ showToast('Belum ada lokasi berkoordinat untuk diunduh.','error'); }catch(e){} return; }
   const blob = new Blob([JSON.stringify({type:'FeatureCollection',name:'lokasi_sejarah',features:feats},null,1)],{type:'application/geo+json'});
   const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href=u; a.download='lokasi_sejarah.geojson'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000);
@@ -1631,7 +1668,8 @@ async function wkGeoImpor(file){
   try{
     const j = JSON.parse(await file.text());
     const fs_ = (j.type==='FeatureCollection' ? j.features : [j]).filter(f=>f && f.geometry && f.geometry.type==='Point' && Array.isArray(f.geometry.coordinates));
-    const pakai = fs_.filter(f=>!f.properties || !f.properties.wilayah || f.properties.wilayah===wkAktif);
+    const vAktif = wkParseW(wkAktif).nama;
+    const pakai = fs_.filter(f=>(!f.properties || !f.properties.wilayah || f.properties.wilayah===wkAktif) && (!f.properties || !f.properties.versi || f.properties.versi===vAktif));
     if(!pakai.length) throw new Error('tidak ada titik untuk wilayah ini');
     const g = id=>document.getElementById(id), ta = g('wkSejLokasi');
     const lama = wkLokasiBaris(ta.value), kunci = n=>String(n||'').trim().toLowerCase();
@@ -1688,7 +1726,8 @@ document.addEventListener('click', e=>{
   const g = id=>document.getElementById(id); if(!g('wkSejUbah')) return;
   const KP = ['periode','nama','gelar','catatan'];
   g('wkSejUbah').addEventListener('click', ()=>{
-    const o = wkParse(wkSejData[wkAktif]);
+    const o = wkParseW(wkAktif);
+    g('wkSejNamaVersi').value = o.nama; g('wkSejSumber').value = o.sumber;
     g('wkSejPemimpin').value = wkKeBaris(o.pemimpin, KP);
     g('wkSejLokasi').value = o.lokasi.map(l=>[l.nama||'', l.periode||'', isFinite(l.lat)&&isFinite(l.lng)?(l.lat+', '+l.lng):'', l.ket||'', wkJenis(l.jenis).k].join(' | ')).join('\n');
     wkFotoEdit = (o.foto||[]).map(f=>({id:f.id,ket:f.ket||''})); wkFotoBaru = []; wkFotoEditRender();
@@ -1729,16 +1768,60 @@ document.addEventListener('click', e=>{
   g('wkSejSimpan').addEventListener('click', async ()=>{
     const p = g('wkSejPesan'); p.style.color='var(--muted)'; p.textContent='Menyimpan…';
     try{
-      const obj = { pemimpin:wkDariBaris(g('wkSejPemimpin').value, KP), lokasi:wkLokasiBaris(g('wkSejLokasi').value), cerita:g('wkSejCerita').value.trim(), foto:wkFotoEdit.map(f=>({id:f.id,ket:(f.ket||'').trim()})), status:g('wkSejStatus').value, pemeriksa:g('wkSejPemeriksa').value.trim() };
+      const semua = wkParseAll(wkSejData[wkAktif]), vi = Math.min(wkVersiIdx[wkAktif]||0, semua.length-1);
+      const ubah = { nama:(g('wkSejNamaVersi').value.trim()||('Versi '+(vi+1))), sumber:g('wkSejSumber').value.trim(),
+        pemimpin:wkDariBaris(g('wkSejPemimpin').value, KP), lokasi:wkLokasiBaris(g('wkSejLokasi').value), cerita:g('wkSejCerita').value.trim(),
+        foto:wkFotoEdit.map(f=>({id:f.id,ket:(f.ket||'').trim()})), status:g('wkSejStatus').value, pemeriksa:g('wkSejPemeriksa').value.trim() };
+      if(semua.some((v,i)=>i!==vi && v.nama.toLowerCase()===ubah.nama.toLowerCase())) throw new Error('Nama versi sudah dipakai. Pilih nama lain.');
+      semua[vi] = ubah;
+      const obj = { versi: semua };
       const teks = JSON.stringify(obj);
       if(teks.length > 38000) throw new Error('Terlalu panjang ('+teks.length+' karakter, maksimal 38.000). Ringkas sebagian.');
       const r = await postApi({ sheet:'sejarah', action:'sejarah_set', token:authToken, data:{ wilayah:wkAktif, teks } });
       if(r && r.authError){ forceLogout(); return; }
       if(!r || !r.success) throw new Error((r && r.error) || 'Gagal menyimpan');
-      wkSejData[wkAktif] = { wilayah:wkAktif, teks, diperbarui_oleh:(typeof currentUser!=='undefined'&&currentUser)||'', diperbarui_waktu:r.waktu||'' };
+      wkSejData[wkAktif] = { wilayah:wkAktif, teks, diperbarui_oleh:currentUserName||'', diperbarui_waktu:r.waktu||'' };
       
       wkFotoBaru = []; wkTandaiMati(); wkSejTampil(); try{ showToast('Catatan sejarah disimpan.','success'); }catch(e){}
-    }catch(e){ p.style.color='#b3261e'; p.textContent = 'Gagal: ' + (e.message||'periksa koneksi') + ' (pastikan Code.gs sudah diperbarui).'; }
+    }catch(e){ p.style.color='#b3261e'; p.textContent = 'Gagal: ' + (e.message||'periksa koneksi') + ' (pastikan Code.gs sudah diperbarui dan Anda berhak mengubah).'; }
+  });
+  g('wkSejVersi').addEventListener('change', e=>{ wkVersiIdx[wkAktif] = +e.target.value; g('wkSejEdit').style.display='none'; wkTandaiMati(); wkSejTampil(); });
+  g('wkSejVersiBaru').addEventListener('click', async ()=>{
+    const nama = (window.prompt('Nama versi baru (mis. Versi Lontara, Versi tutur Duri):','')||'').trim(); if(!nama) return;
+    const semua = wkParseAll(wkSejData[wkAktif]);
+    if(semua.some(v=>v.nama.toLowerCase()===nama.toLowerCase())){ try{ showToast('Nama versi sudah dipakai.','error'); }catch(e){} return; }
+    semua.push(wkNorm({nama}, nama));
+    try{
+      const r = await postApi({ sheet:'sejarah', action:'sejarah_set', token:authToken, data:{ wilayah:wkAktif, teks:JSON.stringify({versi:semua}) } });
+      if(r && r.authError){ forceLogout(); return; }
+      if(!r || !r.success) throw new Error((r&&r.error)||'Gagal menyimpan');
+      wkSejData[wkAktif] = { wilayah:wkAktif, teks:JSON.stringify({versi:semua}), diperbarui_oleh:currentUserName||'', diperbarui_waktu:r.waktu||'' };
+      wkVersiIdx[wkAktif] = semua.length-1; wkSejTampil(); g('wkSejUbah').click();
+    }catch(er){ try{ showToast('Gagal membuat versi: '+(er.message||'periksa koneksi'),'error'); }catch(e){} }
+  });
+  g('wkSejVersiHapus').addEventListener('click', async ()=>{
+    const semua = wkParseAll(wkSejData[wkAktif]); if(semua.length<2) return;
+    const vi = Math.min(wkVersiIdx[wkAktif]||0, semua.length-1);
+    if(!confirm('Hapus versi "'+semua[vi].nama+'" beserta isinya? Tindakan ini tidak bisa dibatalkan.')) return;
+    const hapus = semua.splice(vi,1)[0];
+    try{
+      const r = await postApi({ sheet:'sejarah', action:'sejarah_set', token:authToken, data:{ wilayah:wkAktif, teks:JSON.stringify({versi:semua}) } });
+      if(r && r.authError){ forceLogout(); return; }
+      if(!r || !r.success) throw new Error((r&&r.error)||'Gagal menyimpan');
+      (hapus.foto||[]).forEach(f=>{ postApi({sheet:'sejarah',action:'sejarah_foto_del',token:authToken,data:{id:f.id}}).catch(()=>{}); });
+      wkSejData[wkAktif] = { wilayah:wkAktif, teks:JSON.stringify({versi:semua}), diperbarui_oleh:currentUserName||'', diperbarui_waktu:r.waktu||'' };
+      wkVersiIdx[wkAktif] = 0; g('wkSejEdit').style.display='none'; wkSejTampil();
+    }catch(er){ try{ showToast('Gagal menghapus versi: '+(er.message||'periksa koneksi'),'error'); }catch(e){} }
+  });
+  g('wkPenSimpan').addEventListener('click', async ()=>{
+    const p = g('wkPenPesan'); p.style.color='var(--muted)'; p.textContent='Menyimpan…';
+    try{
+      const daftar = g('wkPenInput').value.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean);
+      const r = await postApi({ sheet:'sejarah', action:'sejarah_penyunting_set', token:authToken, data:{ teks:daftar.join(',') } });
+      if(r && r.authError){ forceLogout(); return; }
+      if(!r || !r.success) throw new Error((r&&r.error)||'Gagal menyimpan');
+      wkPenyunting = daftar; p.style.color='#1b6b2f'; p.textContent='Tersimpan.'; wkSejTampil();
+    }catch(e){ p.style.color='#b3261e'; p.textContent='Gagal: '+(e.message||'periksa koneksi'); }
   });
   setTimeout(wkSejMuat, 0);
 })();
@@ -3460,8 +3543,8 @@ var whMapList = [], whWilayahGeo = null, whWilayahMuat = false;
 const WH_WARNA = {maiwa:'#e3a72f', enrekang:'#2e7fc1', duri:'#1f6f63'};
 function whGeoLokasi(){
   const fts = [];
-  try{ WILAYAH_KERJA.forEach(w=>{ wkParse(wkSejData[w.id]).lokasi.forEach((l,i)=>{ if(!isFinite(l.lat)||!isFinite(l.lng)) return;
-    const j = wkJenis(l.jenis); fts.push({type:'Feature',properties:{wilayah:w.id,no:i+1,nama:l.nama||'',jenis:j.k,warna:j.c,periode:l.periode||'',ket:l.ket||'',label:(i+1)+'. '+(l.nama||'')},geometry:{type:'Point',coordinates:[+l.lng,+l.lat]}}); }); }); }catch(e){}
+  try{ WILAYAH_KERJA.forEach(w=>{ wkParseAll(wkSejData[w.id]).forEach(vv=>vv.lokasi.forEach((l,i)=>{ if(!isFinite(l.lat)||!isFinite(l.lng)) return;
+    const j = wkJenis(l.jenis); fts.push({type:'Feature',properties:{wilayah:w.id,versi:vv.nama,no:i+1,nama:l.nama||'',jenis:j.k,warna:j.c,periode:l.periode||'',ket:l.ket||'',label:(i+1)+'. '+(l.nama||'')},geometry:{type:'Point',coordinates:[+l.lng,+l.lat]}}); })); }); }catch(e){}
   return {type:'FeatureCollection',features:fts};
 }
 function ensureWhLayer(map){
@@ -3478,7 +3561,7 @@ function ensureWhLayer(map){
     map.on('click','wh-lokasi-circle',e=>{
       const f = e.features && e.features[0]; if(!f) return; const p=f.properties;
       new maplibregl.Popup({maxWidth:'280px'}).setLngLat(f.geometry.coordinates)
-        .setHTML('<b>'+wkEsc(p.nama)+'</b><br><span style="color:'+wkEsc(p.warna)+';font-weight:700;">'+wkEsc(p.jenis)+'</span>'+(p.periode?' · '+wkEsc(p.periode):'')+(p.ket?'<br><span style="font-size:12px;color:#555;">'+wkEsc(p.ket)+'</span>':'')+'<br><span style="font-size:11px;color:#777;">Wilayah '+wkEsc(p.wilayah)+'</span>').addTo(map);
+        .setHTML('<b>'+wkEsc(p.nama)+'</b><br><span style="color:'+wkEsc(p.warna)+';font-weight:700;">'+wkEsc(p.jenis)+'</span>'+(p.periode?' · '+wkEsc(p.periode):'')+(p.ket?'<br><span style="font-size:12px;color:#555;">'+wkEsc(p.ket)+'</span>':'')+'<br><span style="font-size:11px;color:#777;">Wilayah '+wkEsc(p.wilayah)+' · '+wkEsc(p.versi)+'</span>').addTo(map);
     });
     map.on('mouseenter','wh-lokasi-circle',()=>{ map.getCanvas().style.cursor='pointer'; });
     map.on('mouseleave','wh-lokasi-circle',()=>{ map.getCanvas().style.cursor=''; });
