@@ -3780,6 +3780,13 @@ function findSlsBoundaryFeaturesForDesa(kdkec, kddesa){
 /* Pasang sumber data + layer cluster untuk Peta Sebaran. Toggle Default/Satelit TIDAK lagi memicu ini
    (lihat ensureSatelliteSource/setBaseMapMode) — listener 'style.load' di sini hanya jaga-jaga kalau
    style peta pernah dimuat ulang karena sebab lain. */
+let petaAngka = true;
+try{ petaAngka = localStorage.getItem('petaAngka') !== '0'; }catch(e){}
+function setPetaAngka(on){
+  petaAngka = !!on;
+  try{ localStorage.setItem('petaAngka', on ? '1' : '0'); }catch(e){}
+  ['peta-sls-cluster-count','peta-desa-cluster-count'].forEach(id=>{ try{ if(mapPeta && mapPeta.getLayer(id)) mapPeta.setLayoutProperty(id,'visibility',on?'visible':'none'); }catch(e){} });
+}
 function ensurePetaLayers(){
   if(!mapPeta || !mapPeta.isStyleLoaded()) return;
   if(!mapPeta.getSource('peta-sls')){
@@ -3788,7 +3795,7 @@ function ensurePetaLayers(){
       paint:{ 'circle-color':'#2ea8e0', 'circle-radius':['step',['get','point_count'],14,10,18,30,24,100,30],
         'circle-opacity':0.82, 'circle-stroke-width':2, 'circle-stroke-color':'#ffffff' } });
     mapPeta.addLayer({ id:'peta-sls-cluster-count', type:'symbol', source:'peta-sls', filter:['has','point_count'],
-      layout:{ 'text-field':['get','point_count_abbreviated'], 'text-font':['Noto Sans Bold'], 'text-size':11 },
+      layout:{ 'text-field':['get','point_count_abbreviated'], 'text-font':['Noto Sans Bold'], 'text-size':11, 'visibility':(petaAngka?'visible':'none') },
       paint:{ 'text-color':'#ffffff' } });
     mapPeta.addLayer({ id:'peta-sls-point', type:'circle', source:'peta-sls', filter:['!',['has','point_count']],
       paint:{ 'circle-color':'#2ea8e0', 'circle-radius':6, 'circle-stroke-width':2, 'circle-stroke-color':'#ffffff' } });
@@ -3801,7 +3808,7 @@ function ensurePetaLayers(){
       paint:{ 'circle-color':'#e08b1d', 'circle-radius':['step',['get','point_count'],15,10,19,30,25],
         'circle-opacity':0.85, 'circle-stroke-width':2, 'circle-stroke-color':'#ffffff' } });
     mapPeta.addLayer({ id:'peta-desa-cluster-count', type:'symbol', source:'peta-desa', filter:['has','point_count'],
-      layout:{ 'text-field':['get','point_count_abbreviated'], 'text-font':['Noto Sans Bold'], 'text-size':11 },
+      layout:{ 'text-field':['get','point_count_abbreviated'], 'text-font':['Noto Sans Bold'], 'text-size':11, 'visibility':(petaAngka?'visible':'none') },
       paint:{ 'text-color':'#ffffff' } });
     mapPeta.addLayer({ id:'peta-desa-point', type:'circle', source:'peta-desa', filter:['!',['has','point_count']],
       paint:{ 'circle-color':'#e08b1d', 'circle-radius':8, 'circle-stroke-width':2, 'circle-stroke-color':'#ffffff' } });
@@ -3856,10 +3863,12 @@ function addPetaLegend(containerId){
     <div class="map-legend-item"><span class="map-legend-dot" style="background:#2ea8e0;"></span>Dusun/SLS</div>
     <div class="map-legend-item"><span class="map-legend-dot" style="background:#e08b1d;"></span>Desa/Kelurahan</div>
     <div class="map-legend-item"><span class="map-legend-dot map-legend-cluster">12</span>Klaster titik — klik untuk perbesar</div>
+    <div class="map-legend-item"><label style="cursor:pointer;display:flex;align-items:center;gap:5px;"><input type="checkbox" id="petaAngkaChk" ${petaAngka?'checked':''}> Tampilkan angka pada klaster</label></div>
     <div class="map-legend-item">🗺️ Tombol "Lapisan Peta" (kanan atas): ganti Default/Satelit, sembunyikan/tampilkan batas wilayah & label nama, ukur jarak, lokasi saya, simpan gambar — semua dalam satu menu</div>
     <div class="map-legend-item">⛶ Tombol layar penuh (kiri atas, di bawah +/-) untuk zoom lebih leluasa — klik langsung batas wilayah untuk lihat nama & kode</div>
   `;
   document.getElementById(containerId).appendChild(el);
+  const ck = el.querySelector('#petaAngkaChk'); if(ck) ck.addEventListener('change', ()=>setPetaAngka(ck.checked));
 }
 
 function clearMarkers(arr){
