@@ -732,13 +732,13 @@
       <button class="btn outline" type="button" style="margin-left:8px;" onclick="location.hash='peta';">
         🗺️ Buka Peta Sebaran Interaktif (bisa diklik per SLS)
       </button>
-      <p style="margin:10px 0 0;font-size:12px;color:var(--muted);">
+      <p id="petaStatisCatatan" style="margin:10px 0 0;font-size:12px;color:var(--muted);">
         Peta di bawah ini gambar statis (hanya bisa dilihat/di-zoom). Untuk mengklik batas tiap SLS/sub-SLS
         dan melihat namanya langsung, gunakan tab <b>Peta Sebaran</b> yang interaktif.
       </p>
     </div>
     <div class="map-box">
-      <div class="map-title">Peta Administrasi Kabupaten Enrekang (pratinjau — klik tombol di atas untuk zoom penuh)</div>
+      <div class="map-title" id="petaStatisJudul">Peta Administrasi Kabupaten Enrekang (pratinjau — klik tombol di atas untuk zoom penuh)</div>
       <div style="max-height:640px;overflow:auto;background:#fff;text-align:center;padding:8px;">
         <a id="petaStatisLink2" href="peta_wilayah_enrekang.svg" target="_blank" rel="noopener">
           <img id="petaStatisImg" src="peta_wilayah_enrekang.svg" alt="Peta Administrasi Kabupaten Enrekang" style="width:100%;max-width:1400px;height:auto;cursor:zoom-in;">
@@ -1383,6 +1383,7 @@ async function loadPetaInline(){
       if(!r.ok) throw new Error('HTTP '+r.status);
       host.innerHTML = await r.text();
       const sv = host.querySelector('svg'); if(sv){ sv.removeAttribute('width'); sv.removeAttribute('height'); sv.style.width='100%'; sv.style.height='auto'; }
+      pzInit(host);
       petaInlineLoaded = true;
     }catch(e){ host.textContent = location.protocol==='file:' ? 'Peta ringkas tidak bisa dimuat dari file yang dibuka langsung. Buka lewat alamat web aplikasi (https://bps7316.github.io/pencarian-sls-enrekang/).' : 'Peta ringkas belum tersedia (' + (e && e.message ? e.message : 'gagal dimuat') + '). Pastikan peta_wilayah_ringkas.svg sudah diunggah ke GitHub, lalu tekan Ctrl+Shift+R.'; return; }
   }
@@ -1397,6 +1398,11 @@ function setPetaStatis(jenis){
   if(inl) inl.style.display = ringkas ? 'block' : 'none';
   if(box) box.style.display = ringkas ? 'block' : 'none';
   const wk = document.getElementById('wkBox'); if(wk) wk.style.display = ringkas ? 'block' : 'none';
+  { const cat = document.getElementById('petaStatisCatatan'), jd = document.getElementById('petaStatisJudul');
+    if(cat) cat.innerHTML = ringkas
+      ? 'Peta di bawah bisa digeser dan di-zoom: <b>roda mouse</b> atau <b>cubit dua jari</b> untuk zoom, <b>seret</b> untuk menggeser, tombol <b>⟲</b> untuk kembali ke tampilan awal dan <b>⛶</b> untuk layar penuh. Untuk mengklik batas tiap SLS/sub-SLS dan melihat namanya, gunakan tab <b>Peta Sebaran</b> yang interaktif.'
+      : 'Peta di bawah ini gambar statis (hanya bisa dilihat/di-zoom). Untuk mengklik batas tiap SLS/sub-SLS dan melihat namanya langsung, gunakan tab <b>Peta Sebaran</b> yang interaktif.';
+    if(jd) jd.textContent = ringkas ? 'Peta Ringkas Kabupaten Enrekang (geser dan zoom langsung di peta)' : 'Peta Administrasi Kabupaten Enrekang (pratinjau — klik tombol di atas untuk zoom penuh)'; }
   if(ringkas) loadPetaInline();
   document.querySelectorAll('#petaStatisPilih [data-peta]').forEach(b=>b.classList.toggle('outline', b.dataset.peta!==jenis));
   try{ localStorage.setItem('peta_statis_jenis', jenis); }catch(e){}
@@ -1418,7 +1424,44 @@ const WILAYAH_KERJA = [
   {id:'duri',     nama:'Duri',     kec:['030','031','040','041','050','051','052','053'], ket:'Baraka, Buntu Batu, Anggeraja, Malua, Alla, Curio, Masalle, Baroko'}
 ];
 const WK_KEC = {'010':'Maiwa','011':'Bungin','020':'Enrekang','021':'Cendana','030':'Baraka','031':'Buntu Batu','040':'Anggeraja','041':'Malua','050':'Alla','051':'Curio','052':'Masalle','053':'Baroko'};
-let wkAktif = 'semua', wkViewBoxAsli = null, wkKustom = [], wkNamaKec = true;
+let wkAktif = 'semua', wkViewBoxAsli = null, wkKustom = [], wkNamaKec = true, pzHome = null;
+/* Geser dan zoom Peta Ringkas lewat viewBox (seperti Peta Sebaran): roda mouse/cubit = zoom, seret = geser, tombol Kembali = tampilan awal. */
+function pzSet(sv, v){ sv.setAttribute('viewBox', v.map(n=>Number(n).toFixed(2)).join(' ')); }
+function pzZoom(sv, f, cx, cy){
+  if(!pzHome) return;
+  const v = sv.getAttribute('viewBox').split(' ').map(Number), h = pzHome.split(' ').map(Number);
+  const nw = Math.min(Math.max(v[2]/f, h[2]/40), h[2]*1.6), k = nw/v[2];
+  if(cx==null){ cx = v[0]+v[2]/2; cy = v[1]+v[3]/2; }
+  pzSet(sv, [cx-(cx-v[0])*k, cy-(cy-v[1])*k, nw, v[3]*k]);
+}
+function pzTitik(sv, x, y){ const m = sv.getScreenCTM(); if(!m) return null; const p = new DOMPoint(x,y).matrixTransform(m.inverse()); return [p.x,p.y]; }
+function pzInit(host){
+  const sv = host.querySelector('svg'); if(!sv || host._pz) return; host._pz = true;
+  pzHome = sv.getAttribute('viewBox');
+  sv.removeAttribute('width'); sv.removeAttribute('height'); sv.style.width='100%'; sv.style.height='100%'; sv.style.display='block';
+  host.style.height='min(72vh,620px)'; host.style.position='relative'; host.style.overflow='hidden'; host.style.touchAction='none'; host.style.cursor='grab'; host.style.background='#fff';
+  const bar = document.createElement('div');
+  bar.style.cssText = 'position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:4px;z-index:5;';
+  bar.innerHTML = ['<button type="button" data-pz="in" title="Perbesar">＋</button>','<button type="button" data-pz="out" title="Perkecil">−</button>','<button type="button" data-pz="home" title="Kembali ke tampilan awal">⟲</button>','<button type="button" data-pz="full" title="Layar penuh">⛶</button>'].join('');
+  bar.querySelectorAll('button').forEach(b=>{ b.style.cssText='width:34px;height:34px;border:1px solid #9fb3bf;border-radius:8px;background:#fff;font-size:17px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.2);'; });
+  host.appendChild(bar);
+  const sekarang = ()=>host.querySelector('svg');
+  bar.addEventListener('click', e=>{ const b=e.target.closest('[data-pz]'); if(!b) return; e.preventDefault(); e.stopPropagation(); const s2=sekarang();
+    if(b.dataset.pz==='in') pzZoom(s2,1.4); else if(b.dataset.pz==='out') pzZoom(s2,1/1.4); else if(b.dataset.pz==='home'){ if(pzHome) s2.setAttribute('viewBox', pzHome); }
+    else if(b.dataset.pz==='full'){ if(document.fullscreenElement) document.exitFullscreen(); else if(host.requestFullscreen) host.requestFullscreen(); } });
+  host.addEventListener('click', e=>{ if(!e.target.closest('[data-pz]')) e.preventDefault(); });   // jangan buka tab baru saat klik/seret peta
+  host.addEventListener('wheel', e=>{ e.preventDefault(); const s2=sekarang(), p=pzTitik(s2,e.clientX,e.clientY); if(p) pzZoom(s2, e.deltaY<0?1.2:1/1.2, p[0], p[1]); }, {passive:false});
+  const ptr = new Map(); let jarak0 = 0;
+  host.addEventListener('pointerdown', e=>{ if(e.target.closest('[data-pz]')) return; ptr.set(e.pointerId,[e.clientX,e.clientY]); try{ host.setPointerCapture(e.pointerId); }catch(er){} host.style.cursor='grabbing'; if(ptr.size===2){ const a=[...ptr.values()]; jarak0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]); } });
+  host.addEventListener('pointermove', e=>{
+    if(!ptr.has(e.pointerId)) return; const s2=sekarang(), m=s2.getScreenCTM(); if(!m) return; const prev=ptr.get(e.pointerId); ptr.set(e.pointerId,[e.clientX,e.clientY]);
+    if(ptr.size===1){ const v=s2.getAttribute('viewBox').split(' ').map(Number), k=1/m.a; pzSet(s2,[v[0]-(e.clientX-prev[0])*k, v[1]-(e.clientY-prev[1])*k, v[2], v[3]]); }
+    else if(ptr.size===2){ const a=[...ptr.values()], d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]); if(jarak0>0){ const p=pzTitik(s2,(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2); if(p) pzZoom(s2, d/jarak0, p[0], p[1]); } jarak0=d; }
+  });
+  const lepas = e=>{ ptr.delete(e.pointerId); if(!ptr.size) host.style.cursor='grab'; jarak0=0; };
+  host.addEventListener('pointerup', lepas); host.addEventListener('pointercancel', lepas);
+  if(!document.getElementById('pzStyle')){ const st=document.createElement('style'); st.id='pzStyle'; st.textContent='#petaStatisInline:fullscreen{height:100vh !important;max-width:none !important;}'; document.head.appendChild(st); }
+}
 function wkSvg(){ const h=document.getElementById('petaStatisInline'); return h ? h.querySelector('svg') : null; }
 function setWilayahKerja(id){
   const sv = wkSvg(); if(!sv) return;
@@ -1448,13 +1491,16 @@ function setWilayahKerja(id){
     sv.querySelectorAll(':scope > text').forEach(t=>{ t.style.display='none'; });
     let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
     pilih.forEach(p=>{ const b=p.getBBox(); x1=Math.min(x1,b.x); y1=Math.min(y1,b.y); x2=Math.max(x2,b.x+b.width); y2=Math.max(y2,b.y+b.height); });
-    const pad = Math.max(x2-x1, y2-y1)*0.04, fs = Math.min(Math.max(x2-x1, y2-y1)*0.035, (x2-x1+2*pad)/40), head = fs*2.2;
+    const judulTxt = (w.id==='kustom' ? 'Peta Kecamatan ' + w.ket : 'Peta Wilayah Historis ' + w.nama) + ' · Kab. Enrekang';
+    let baris = [judulTxt];
+    if(judulTxt.length > 52){ const parts = judulTxt.split(', '); if(parts.length>1){ let best=1, bd=1e9; for(let i=1;i<parts.length;i++){ const d=Math.abs(parts.slice(0,i).join(', ').length - parts.slice(i).join(', ').length); if(d<bd){bd=d;best=i;} } baris=[parts.slice(0,best).join(', ')+',', parts.slice(best).join(', ')]; } }
+    const pad = Math.max(x2-x1, y2-y1)*0.04, lebar = x2-x1+2*pad, panjang = Math.max(...baris.map(b=>b.length));
+    const fs = Math.min(Math.max(x2-x1, y2-y1)*0.035, lebar/40, lebar/(panjang*0.62)), head = fs*(0.8 + 1.3*baris.length);
     const vx = x1-pad, vy = y1-pad-head, vw = (x2-x1)+2*pad, vh = (y2-y1)+2*pad+head;
     sv.setAttribute('viewBox', [vx,vy,vw,vh].map(n=>n.toFixed(1)).join(' '));
     const t = document.createElementNS(NS,'text'); t.setAttribute('id','wkJudul');
-    t.setAttribute('x', (vx+pad).toFixed(1)); t.setAttribute('y', (vy+head*0.66).toFixed(1));
     t.setAttribute('font-size', fs.toFixed(1)); t.setAttribute('font-weight','700'); t.setAttribute('fill','#12302B');
-    t.textContent = (w.id==='kustom' ? 'Peta Kecamatan ' + w.ket : 'Peta Wilayah Historis ' + w.nama) + ' · Kab. Enrekang';
+    baris.forEach((b,i)=>{ const ts = document.createElementNS(NS,'tspan'); ts.setAttribute('x',(vx+pad).toFixed(1)); ts.setAttribute('y',(vy+fs*(1.15+1.3*i)).toFixed(1)); ts.textContent = b; t.appendChild(ts); });
     sv.appendChild(t);
     if(info) info.textContent = w.ket + ' (' + pilih.length + ' kecamatan).';
     if(aksi) aksi.style.display='';
@@ -1463,6 +1509,7 @@ function setWilayahKerja(id){
     if(aksi) aksi.style.display='none';
   }
   { const lk = sv.querySelector('#lyr-label-kec'); if(lk) lk.style.display = wkNamaKec ? '' : 'none'; }
+  pzHome = sv.getAttribute('viewBox');
   document.querySelectorAll('#wkBtns button').forEach(b=>b.classList.toggle('outline', b.dataset.wk!==wkAktif));
   try{ wkSejTampil(); }catch(e){}
 }
@@ -1475,8 +1522,8 @@ function wkNamaCariJalan(){
 }
 function wkSerialize(){
   const sv = wkSvg(); if(!sv) return null;
-  const c = sv.cloneNode(true); c.removeAttribute('style');
-  const vb = sv.getAttribute('viewBox').split(' ').map(Number);
+  const c = sv.cloneNode(true); c.removeAttribute('style'); if(pzHome) c.setAttribute('viewBox', pzHome);
+  const vb = (pzHome||sv.getAttribute('viewBox')).split(' ').map(Number);
   c.querySelectorAll('metadata').forEach(m=>m.remove());
   // blok catatan sejarah di bawah peta
   const w = WILAYAH_KERJA.find(x=>x.id===wkAktif), o = w ? wkParseW(w.id) : null;
@@ -1592,7 +1639,7 @@ function wkGambarLokasi(){
   const w = WILAYAH_KERJA.find(x=>x.id===wkAktif); if(!w) return;
   const ed = document.getElementById('wkSejEdit'), sedangEdit = ed && ed.style.display!=='none';
   const o = sedangEdit ? {lokasi:wkLokasiBaris(document.getElementById('wkSejLokasi').value)} : wkParseW(w.id); const NS='http://www.w3.org/2000/svg';
-  const vb = sv.getAttribute('viewBox').split(' ').map(Number), r = Math.max(vb[2],vb[3])/90;
+  const vb = (pzHome||sv.getAttribute('viewBox')).split(' ').map(Number), r = Math.max(vb[2],vb[3])/90;
   const g = document.createElementNS(NS,'g'); g.setAttribute('id','wkLokasi');
   o.lokasi.forEach((l,i)=>{ const p=wkXY(l); if(!p) return;
     g.insertAdjacentHTML('beforeend', `<title>${wkEsc(l.nama)}</title><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r.toFixed(1)}" fill="${wkJenis(l.jenis).c}" stroke="#fff" stroke-width="${(r/6).toFixed(1)}"/><text x="${p[0].toFixed(1)}" y="${(p[1]+r*0.38).toFixed(1)}" font-size="${(r*1.1).toFixed(1)}" font-weight="700" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif">${i+1}</text><text x="${(p[0]+r*1.3).toFixed(1)}" y="${(p[1]+r*0.35).toFixed(1)}" font-size="${(r*0.95).toFixed(1)}" font-weight="700" fill="#12302B" stroke="#fff" stroke-width="${(r*0.35).toFixed(1)}" paint-order="stroke" font-family="Arial,sans-serif">${wkEsc(l.nama)}</text>`); });
