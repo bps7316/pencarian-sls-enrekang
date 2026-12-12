@@ -638,6 +638,11 @@
           <button class="btn outline" type="button" id="wkPng" style="padding:3px 10px;font-size:12px;">⬇ PNG</button>
           <button class="btn outline" type="button" id="wkSvg" style="padding:3px 10px;font-size:12px;">⬇ SVG</button>
         </span>
+        <div style="margin-top:8px;"><b>Atau gabungkan kecamatan sendiri:</b>
+          <span id="wkKecPilih" style="display:inline-flex;gap:4px 12px;flex-wrap:wrap;margin-left:8px;vertical-align:middle;"></span></div>
+        <div style="margin-top:6px;"><label style="cursor:pointer;"><input type="checkbox" id="wkNamaKec" checked> Tampilkan nama kecamatan di peta</label></div>
+        <div style="margin-top:8px;"><b>Cari nama lama:</b> <input type="search" id="wkNamaCari" placeholder="mis. Bassaran, Orong, atau nama desa sekarang" style="width:min(340px,100%);padding:4px 8px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;vertical-align:middle;">
+          <div id="wkNamaHasil" style="margin-top:4px;font-size:13px;"></div></div>
         <div id="wkInfo" style="margin-top:4px;color:var(--muted);font-size:12.5px;"></div>
         <div id="wkSejarah" style="display:none;margin-top:10px;padding:10px 12px;border:1px solid #d6dde3;border-radius:8px;background:#fff;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -648,8 +653,19 @@
             <label style="font-weight:700;font-size:13px;">Versi:</label>
             <select id="wkSejVersi" style="padding:4px 8px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;max-width:100%;"></select>
             <button class="btn outline" type="button" id="wkSejVersiBaru" style="display:none;padding:3px 10px;font-size:12px;">＋ Versi baru</button>
+            <button class="btn outline" type="button" id="wkNlTambah" style="display:none;padding:3px 10px;font-size:12px;">＋ Tambah nama lama</button>
             <button class="btn outline" type="button" id="wkSejVersiHapus" style="display:none;padding:3px 10px;font-size:12px;color:#b3261e;border-color:#b3261e;">Hapus versi ini</button>
             <span id="wkSejSumberInfo" style="flex-basis:100%;font-size:12.5px;color:var(--muted);"></span>
+          </div>
+          <div id="wkNlForm" style="display:none;margin-top:8px;padding:8px 10px;border:1px solid #b9c4cc;border-radius:8px;background:#f8fafb;">
+            <b id="wkNlJudul">Tambah nama lama</b>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;margin-top:6px;">
+              <input id="wkNlLama" placeholder="Nama lama *" maxlength="80"><input id="wkNlLain" placeholder="Ejaan lain" maxlength="80">
+              <select id="wkNlJenis"><option>Kampung tua</option><option>Wilayah adat</option><option>Distrik</option><option>Pusat kerajaan</option><option>Pusat pemerintahan</option><option>Lainnya</option></select>
+              <input id="wkNlMasa" placeholder="Masa (mis. zaman Lontara)" maxlength="80"><input id="wkNlDesa" placeholder="Desa sekarang" maxlength="80"><input id="wkNlKec" placeholder="Kecamatan sekarang" maxlength="80">
+              <input id="wkNlKet" placeholder="Keterangan" maxlength="200" style="grid-column:1/-1;">
+            </div>
+            <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><button class="btn" type="button" id="wkNlSimpan" style="padding:3px 14px;">Simpan</button><button class="btn outline" type="button" id="wkNlBatal" style="padding:3px 14px;">Batal</button><span id="wkNlPesan" style="font-size:12.5px;"></span></div>
           </div>
           <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <input type="search" id="wkSejCari" placeholder="Saring pemimpin / lokasi (ketik abad, nama, atau jenis)…" style="flex:1 1 220px;padding:5px 9px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;">
@@ -673,6 +689,9 @@
             <div style="font-size:12px;color:var(--muted);margin:2px 0 4px;">Format: <code>nama | periode | lat, lng | keterangan | jenis</code> — contoh: <code>Kampung Maiwa | abad XVI–1905 | -3.5321, 119.9012 | tempat bertakhta | Pusat kerajaan</code>. Jenis: Pusat kerajaan, Pusat pemerintahan, Lokasi adat, Kampung, Situs bersejarah, Lainnya. Koordinat boleh kosong; bila diisi (salin dari Google Maps) lokasi muncul bernomor di peta.</div>
             <div style="margin:0 0 4px;"><select id="wkSejJenis" style="padding:3px 6px;font-size:12px;border:1px solid #b9c4cc;border-radius:6px;" title="Jenis untuk penanda berikutnya"></select> <button class="btn outline" type="button" id="wkSejTandai" style="padding:3px 10px;font-size:12px;">📍 Tandai lokasi di peta</button> <label class="btn outline" style="cursor:pointer;font-weight:600;padding:3px 10px;font-size:12px;" title="Ganti daftar lokasi wilayah ini dengan titik dari file GeoJSON">⬆ Impor GeoJSON<input type="file" id="wkSejGeoIn" accept=".geojson,.json,application/geo+json,application/json" style="display:none;"></label> <span id="wkSejTandaiInfo" style="font-size:12px;color:#8a6200;"></span></div>
             <textarea id="wkSejLokasi" rows="5" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #b9c4cc;border-radius:6px;"></textarea>
+            <label style="font-weight:700;font-size:13px;display:block;margin-top:8px;">Nama lama dan padanan sekarang (satu baris satu nama)</label>
+            <div style="font-size:12px;color:var(--muted);margin:2px 0 4px;">Format: <code>nama lama | ejaan lain | jenis | masa | desa sekarang | kecamatan | keterangan</code> — contoh: <code>Orong | Orrong | Kampung tua | zaman Lontara | Bassaran | Maiwa | bagian dari Bassaran</code>. Beberapa nama lama boleh menunjuk ke satu desa. Nama desa dicocokkan dengan data SLS; kecamatan terisi otomatis bila desanya unik.</div>
+            <textarea id="wkSejNamaLama" rows="5" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #b9c4cc;border-radius:6px;"></textarea>
             <label style="font-weight:700;font-size:13px;display:block;margin-top:8px;">Foto / dokumen (naskah lontara, situs, tokoh) — maksimal 8</label>
             <div style="margin:2px 0 4px;"><label class="btn outline" style="cursor:pointer;font-weight:600;padding:3px 10px;font-size:12px;">📷 Tambah foto<input type="file" id="wkSejFotoInput" accept="image/*" multiple style="display:none;"></label> <span id="wkSejFotoInfo" style="font-size:12px;color:var(--muted);">Foto diperkecil otomatis. Tulis keterangan tiap foto.</span></div>
             <div id="wkSejFotoEdit" style="display:flex;gap:10px;flex-wrap:wrap;"></div>
@@ -1398,14 +1417,17 @@ const WILAYAH_KERJA = [
   {id:'enrekang', nama:'Enrekang', kec:['020','021'], ket:'Enrekang dan Cendana'},
   {id:'duri',     nama:'Duri',     kec:['030','031','040','041','050','051','052','053'], ket:'Baraka, Buntu Batu, Anggeraja, Malua, Alla, Curio, Masalle, Baroko'}
 ];
-let wkAktif = 'semua', wkViewBoxAsli = null;
+const WK_KEC = {'010':'Maiwa','011':'Bungin','020':'Enrekang','021':'Cendana','030':'Baraka','031':'Buntu Batu','040':'Anggeraja','041':'Malua','050':'Alla','051':'Curio','052':'Masalle','053':'Baroko'};
+let wkAktif = 'semua', wkViewBoxAsli = null, wkKustom = [], wkNamaKec = true;
 function wkSvg(){ const h=document.getElementById('petaStatisInline'); return h ? h.querySelector('svg') : null; }
 function setWilayahKerja(id){
   const sv = wkSvg(); if(!sv) return;
   const NS = 'http://www.w3.org/2000/svg';
   if(!wkViewBoxAsli) wkViewBoxAsli = sv.getAttribute('viewBox');
-  const w = WILAYAH_KERJA.find(x=>x.id===id);
-  wkAktif = w ? id : 'semua';
+  let w = WILAYAH_KERJA.find(x=>x.id===id);
+  if(id==='kustom' && wkKustom.length){ const ks = Object.keys(WK_KEC).filter(k=>wkKustom.includes(k)); w = {id:'kustom', nama:'Gabungan', kec:ks, ket:ks.map(k=>WK_KEC[k]).join(', ')}; }
+  wkAktif = w ? w.id : 'semua';
+  if(wkAktif!=='kustom'){ wkKustom = []; document.querySelectorAll('#wkKecPilih input').forEach(c=>{ c.checked=false; }); }
   // reset
   const old = sv.querySelector('#wkClip'); if(old) old.remove();
   const oldT = sv.querySelector('#wkJudul'); if(oldT) oldT.remove();
@@ -1432,7 +1454,7 @@ function setWilayahKerja(id){
     const t = document.createElementNS(NS,'text'); t.setAttribute('id','wkJudul');
     t.setAttribute('x', (vx+pad).toFixed(1)); t.setAttribute('y', (vy+head*0.66).toFixed(1));
     t.setAttribute('font-size', fs.toFixed(1)); t.setAttribute('font-weight','700'); t.setAttribute('fill','#12302B');
-    t.textContent = 'Peta Wilayah Historis ' + w.nama + ' · Kab. Enrekang · MFD ' + mfdVersion.replace('_','-');
+    t.textContent = (w.id==='kustom' ? 'Peta Kecamatan ' + w.ket : 'Peta Wilayah Historis ' + w.nama) + ' · Kab. Enrekang';
     sv.appendChild(t);
     if(info) info.textContent = w.ket + ' (' + pilih.length + ' kecamatan).';
     if(aksi) aksi.style.display='';
@@ -1440,8 +1462,16 @@ function setWilayahKerja(id){
     if(info) info.textContent = 'Menampilkan seluruh kabupaten.';
     if(aksi) aksi.style.display='none';
   }
+  { const lk = sv.querySelector('#lyr-label-kec'); if(lk) lk.style.display = wkNamaKec ? '' : 'none'; }
   document.querySelectorAll('#wkBtns button').forEach(b=>b.classList.toggle('outline', b.dataset.wk!==wkAktif));
   try{ wkSejTampil(); }catch(e){}
+}
+function wkNamaCariJalan(){
+  const q = document.getElementById('wkNamaCari').value.trim().toLowerCase(), out = document.getElementById('wkNamaHasil');
+  if(!q){ out.innerHTML=''; return; }
+  const hit = [];
+  WILAYAH_KERJA.forEach(w=>{ if(!wkSejData[w.id]) return; wkParseAll(wkSejData[w.id]).forEach((v,vi)=>v.namaLama.forEach(n=>{ if([n.lama,n.lain,n.desa,n.kec].join(' ').toLowerCase().includes(q)) hit.push({w,vi,v,n}); })); });
+  out.innerHTML = !hit.length ? '<span style="color:var(--muted);">Tidak ada nama lama yang cocok.</span>' : hit.slice(0,30).map(h=>`<div style="padding:2px 0;"><b>${wkEsc(h.n.lama)}</b>${h.n.jenis?' ('+wkEsc(h.n.jenis)+')':''} → ${wkEsc([h.n.desa?'Desa '+h.n.desa:'sekarang belum dicatat', h.n.kec?'Kec. '+h.n.kec:''].filter(Boolean).join(', '))} <a href="#" data-w="${h.w.id}" data-v="${h.vi}" onclick="return false;" style="font-size:12px;">· ${wkEsc(h.w.nama)}, ${wkEsc(h.v.nama)}</a></div>`).join('');
 }
 function wkSerialize(){
   const sv = wkSvg(); if(!sv) return null;
@@ -1489,6 +1519,12 @@ function wkUnduh(fmt){
   const semua = [{id:'semua',nama:'Semua'}].concat(WILAYAH_KERJA);
   box.innerHTML = semua.map(w=>`<button class="btn ${w.id==='semua'?'':'outline'}" type="button" data-wk="${w.id}" style="padding:4px 12px;">${w.nama}</button>`).join('');
   box.addEventListener('click', e=>{ const b=e.target.closest('[data-wk]'); if(b) setWilayahKerja(b.dataset.wk); });
+  document.getElementById('wkNamaCari').addEventListener('input', wkNamaCariJalan);
+  document.getElementById('wkNamaHasil').addEventListener('click', e=>{ const a=e.target.closest('[data-w]'); if(!a) return; wkVersiIdx[a.dataset.w]=+a.dataset.v; setWilayahKerja(a.dataset.w); });
+  const kp = document.getElementById('wkKecPilih');
+  kp.innerHTML = Object.keys(WK_KEC).map(k=>`<label style="cursor:pointer;white-space:nowrap;"><input type="checkbox" value="${k}"> ${WK_KEC[k]}</label>`).join('');
+  kp.addEventListener('change', ()=>{ wkKustom = [...kp.querySelectorAll('input:checked')].map(c=>c.value); if(wkKustom.length) setWilayahKerja('kustom'); else setWilayahKerja('semua'); });
+  document.getElementById('wkNamaKec').addEventListener('change', e=>{ wkNamaKec = e.target.checked; setWilayahKerja(wkAktif); });
   document.getElementById('wkPng').addEventListener('click', ()=>wkUnduh('png'));
   document.getElementById('wkSvg').addEventListener('click', ()=>wkUnduh('svg'));
 })();
@@ -1511,8 +1547,22 @@ let wkVersiIdx = {}, wkPenyunting = [];
 function wkNorm(j, nama){
   j = j || {};
   return { nama: j.nama || nama || 'Versi utama', sumber: j.sumber || '',
-    pemimpin: Array.isArray(j.pemimpin)?j.pemimpin:[], lokasi: Array.isArray(j.lokasi)?j.lokasi:[], cerita: j.cerita||'', foto: Array.isArray(j.foto)?j.foto:[],
+    pemimpin: Array.isArray(j.pemimpin)?j.pemimpin:[], namaLama: Array.isArray(j.namaLama)?j.namaLama:[], lokasi: Array.isArray(j.lokasi)?j.lokasi:[], cerita: j.cerita||'', foto: Array.isArray(j.foto)?j.foto:[],
     status: WK_STATUS.includes(j.status)?j.status:'Draf', pemeriksa: j.pemeriksa||'' };
+}
+const WK_NL = ['lama','lain','jenis','masa','desa','kec','ket'];
+let _wkDesaIdx = null;
+function wkDesaIdx(){
+  if(_wkDesaIdx) return _wkDesaIdx;
+  const m = {}; try{ (SLS_DATA||[]).forEach(r=>{ if(!r.nmdesa) return; const k=String(r.nmdesa).trim().toUpperCase(); (m[k]=m[k]||{nama:String(r.nmdesa).trim(),kec:new Set()}).kec.add(String(r.nmkec||'').trim()); }); }catch(e){}
+  return (_wkDesaIdx = m);
+}
+function wkNamaLamaRapikan(arr){
+  const idx = wkDesaIdx(), tak = [];
+  arr.forEach(o=>{ if(!o.desa) return; const e = idx[o.desa.trim().toUpperCase()];
+    if(!e){ tak.push(o.desa); return; }
+    o.desa = e.nama; if(!o.kec && e.kec.size===1) o.kec = [...e.kec][0]; });
+  return tak;
 }
 function wkParseAll(d){
   if(!d || !d.teks) return [wkNorm(null,'Versi utama')];
@@ -1553,7 +1603,7 @@ function wkSejTampil(){
   const w = WILAYAH_KERJA.find(x=>x.id===wkAktif);
   if(!w){ box.style.display='none'; return; }
   box.style.display='';
-  const d = wkSejData[w.id], o = wkParseW(w.id), ada = o.pemimpin.length||o.lokasi.length||o.cerita||o.foto.length;
+  const d = wkSejData[w.id], o = wkParseW(w.id), ada = o.pemimpin.length||o.lokasi.length||o.namaLama.length||o.cerita||o.foto.length;
   document.getElementById('wkSejJudul').textContent = 'Sejarah dan pusat pemerintahan — Wilayah ' + w.nama;
   { const semua = wkParseAll(d), sel = document.getElementById('wkSejVersi'), idx = Math.min(wkVersiIdx[w.id]||0, semua.length-1); wkVersiIdx[w.id] = idx;
     sel.innerHTML = semua.map((v,i)=>`<option value="${i}">${wkEsc(v.nama)} (${wkEsc(v.status)})</option>`).join(''); sel.value = String(idx);
@@ -1561,28 +1611,37 @@ function wkSejTampil(){
     const boleh = wkBolehEdit();
     document.getElementById('wkSejUbah').style.display = boleh ? '' : 'none';
     document.getElementById('wkSejVersiBaru').style.display = boleh ? '' : 'none';
+    document.getElementById('wkNlTambah').style.display = boleh ? '' : 'none';
     document.getElementById('wkSejVersiHapus').style.display = (boleh && semua.length>1) ? '' : 'none';
     const pb = document.getElementById('wkSejPenBox'); if(pb){ pb.style.display = currentRole==='admin' ? '' : 'none'; const pi = document.getElementById('wkPenInput'); if(pi && document.activeElement!==pi) pi.value = wkPenyunting.join(', '); } }
   const q = (document.getElementById('wkSejCari')||{value:''}).value.trim().toLowerCase();
   const cocok = obj => !q || Object.values(obj).join(' ').toLowerCase().includes(q);
-  const pem = o.pemimpin.filter(cocok), lok = o.lokasi.map((l,i)=>({l,i})).filter(x=>cocok(x.l));
+  const pem = o.pemimpin.filter(cocok), lok = o.lokasi.map((l,i)=>({l,i})).filter(x=>cocok(x.l)), nl = o.namaLama.map((n,i)=>({n,i})).filter(x=>cocok(x.n));
   let h = '';
-  if(q) h += `<div style="font-size:12.5px;color:var(--muted);margin-bottom:4px;">Hasil saringan “${wkEsc(q)}”: ${pem.length} pemimpin, ${lok.length} lokasi.</div>`;
+  if(q) h += `<div style="font-size:12.5px;color:var(--muted);margin-bottom:4px;">Hasil saringan “${wkEsc(q)}”: ${pem.length} pemimpin, ${lok.length} lokasi, ${nl.length} nama lama.</div>`;
   if(pem.length) h += '<div style="font-weight:700;margin:2px 0 4px;">Pemimpin dari masa ke masa</div><div style="overflow-x:auto;"><table class="mini-tbl"><thead><tr><th>Periode</th><th>Nama</th><th>Gelar / jabatan</th><th>Catatan</th></tr></thead><tbody>' + pem.map(p=>`<tr><td>${wkEsc(p.periode)}</td><td><b>${wkEsc(p.nama)}</b></td><td>${wkEsc(p.gelar)}</td><td>${wkEsc(p.catatan)}</td></tr>`).join('') + '</tbody></table></div>';
   if(lok.length) h += '<div style="font-weight:700;margin:10px 0 4px;">Lokasi pemerintahan, adat, dan kampung</div><div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin-bottom:4px;">' + WK_JENIS.map(j=>`<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${j.c};margin-right:3px;"></span>${j.k}</span>`).join('') + '</div><ul style="margin:0;padding-left:0;list-style:none;">' + lok.map(x=>{ const l=x.l, j=wkJenis(l.jenis); return `<li style="margin:2px 0;"><span style="display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:${j.c};color:#fff;font-size:12px;font-weight:700;margin-right:6px;">${x.i+1}</span><b>${wkEsc(l.nama)}</b> <span style="font-size:12px;color:${j.c};font-weight:700;">${wkEsc(j.k)}</span>${l.periode?' <span style="color:var(--muted);">('+wkEsc(l.periode)+')</span>':''}${l.ket?' — '+wkEsc(l.ket):''}${(()=>{ const a = wkCariWilayah(+l.lat,+l.lng); return a && (a.desa||a.kecamatan) ? ' <span style="color:var(--muted);font-size:12px;">· '+(a.desa?'Desa '+wkEsc(a.desa)+', ':'')+'Kec. '+wkEsc(a.kecamatan)+'</span>' : ''; })()}${wkXY(l)?'':' <span style="color:var(--muted);font-size:12px;">[belum ada koordinat, tidak tampil di peta]</span>'}</li>`; }).join('') + '</ul>';
+  if(nl.length){
+    h += '<div style="font-weight:700;margin:10px 0 4px;">Nama lama dan padanan sekarang</div><div style="overflow-x:auto;"><table class="mini-tbl"><thead><tr><th>Nama lama</th><th>Ejaan lain</th><th>Jenis</th><th>Masa</th><th>Sekarang (desa, kecamatan)</th><th>Keterangan</th>' + (wkBolehEdit()?'<th></th>':'') + '</tr></thead><tbody>' + nl.map(({n,i})=>`<tr><td><b>${wkEsc(n.lama)}</b></td><td>${wkEsc(n.lain)}</td><td>${wkEsc(n.jenis)}</td><td>${wkEsc(n.masa)}</td><td>${wkEsc([n.desa?'Desa '+n.desa:'', n.kec?'Kec. '+n.kec:''].filter(Boolean).join(', '))}</td><td>${wkEsc(n.ket)}</td>${wkBolehEdit()?`<td style="white-space:nowrap;"><button type="button" class="btn outline" data-nl-edit="${i}" style="padding:1px 8px;font-size:11.5px;">Ubah</button> <button type="button" class="btn outline" data-nl-del="${i}" style="padding:1px 8px;font-size:11.5px;color:#b3261e;border-color:#b3261e;">Hapus</button></td>`:''}</tr>`).join('') + '</tbody></table></div>';
+    const grup = {}; nl.forEach(({n})=>{ if(n.desa) (grup[n.desa]=grup[n.desa]||[]).push(n.lama); });
+    const gk = Object.keys(grup).filter(k=>grup[k].length>1);
+    if(gk.length) h += '<div style="font-size:12.5px;color:var(--muted);margin-top:4px;">Digabung dalam satu desa sekarang: ' + gk.map(k=>wkEsc(grup[k].join(' + ')) + ' → Desa ' + wkEsc(k)).join('; ') + '.</div>';
+  }
   if(o.foto.length && !q) h += `<div style="font-weight:700;margin:10px 0 4px;">Foto dan dokumen (${o.foto.length})</div><div id="wkSejGaleri" style="display:flex;gap:10px;flex-wrap:wrap;"></div>`;
   if(o.cerita && (!q || o.cerita.toLowerCase().includes(q))) h += '<div style="font-weight:700;margin:10px 0 4px;">Cerita dan catatan</div><div style="white-space:pre-wrap;">' + wkEsc(o.cerita) + '</div>';
   if(!ada) h = '<span style="color:var(--muted);">Belum ada catatan. Admin dapat menulis daftar pemimpin, lokasi pemerintahan atau adat, foto, dan cerita dari dahulu sampai sekarang.</span>';
-  else if(q && !pem.length && !lok.length && !(o.cerita||'').toLowerCase().includes(q)) h += '<span style="color:var(--muted);">Tidak ada yang cocok.</span>';
+  else if(q && !pem.length && !lok.length && !nl.length && !(o.cerita||'').toLowerCase().includes(q)) h += '<span style="color:var(--muted);">Tidak ada yang cocok.</span>';
   const bd = document.getElementById('wkSejBadge');
   if(ada){ const c = WK_STATUS_WARNA[o.status]||WK_STATUS_WARNA.Draf; bd.textContent = o.status + (o.pemeriksa && o.status!=='Draf' ? ' · ' + o.pemeriksa : ''); bd.style.background=c[0]; bd.style.color=c[1]; bd.style.display=''; } else bd.style.display='none';
   if(ada && o.status==='Draf') h = '<div style="margin:0 0 8px;padding:6px 10px;background:#fff1d6;color:#8a5a00;border-radius:6px;font-size:13px;">Catatan ini masih <b>draf</b> dan belum diperiksa. Jangan dikutip sebagai fakta sebelum berstatus Diperiksa atau Final.</div>' + h;
   document.getElementById('wkSejTampil').innerHTML = h;
   document.getElementById('wkSejMeta').textContent = d && d.diperbarui_waktu ? 'Diperbarui ' + d.diperbarui_waktu.replace('T',' ').slice(0,16) + (d.diperbarui_oleh ? ' oleh ' + d.diperbarui_oleh : '') : '';
   document.getElementById('wkSejEdit').style.display = 'none';
+  { const nf=document.getElementById('wkNlForm'); if(nf) nf.style.display='none'; }
   wkGambarLokasi();
   if(o.foto.length && !q) wkGaleriIsi(o.foto, 'wkSejGaleri');
   try{ whRefresh(); }catch(e){}
+  try{ wkNamaCariJalan(); }catch(e){}
 }
 async function wkSejMuat(){
   if(!APPS_SCRIPT_URL || !authToken) return;   // catatan sejarah hanya untuk yang login
@@ -1629,6 +1688,7 @@ function wkDocUnduh(){
     if(!(o.pemimpin.length||o.lokasi.length||o.cerita||o.foto.length)){ h += '<p><i>Belum ada catatan pada versi ini.</i></p>'; return; }
     h += `<p><b>Status catatan: ${wkEsc(o.status)}</b>${o.pemeriksa?' — diperiksa oleh '+wkEsc(o.pemeriksa):''}${o.status==='Draf'?' <i>(belum diperiksa; jangan dikutip sebagai fakta)</i>':''}</p>`;
     if(o.pemimpin.length) h += '<h3>Pemimpin dari masa ke masa</h3><table><tr><th>Periode</th><th>Nama</th><th>Gelar / jabatan</th><th>Catatan</th></tr>' + o.pemimpin.map(p=>`<tr><td>${wkEsc(p.periode)}</td><td>${wkEsc(p.nama)}</td><td>${wkEsc(p.gelar)}</td><td>${wkEsc(p.catatan)}</td></tr>`).join('') + '</table>';
+    if(o.namaLama.length) h += '<h3>Nama lama dan padanan sekarang</h3><table><tr><th>Nama lama</th><th>Ejaan lain</th><th>Jenis</th><th>Masa</th><th>Desa sekarang</th><th>Kecamatan</th><th>Keterangan</th></tr>' + o.namaLama.map(n=>`<tr><td>${wkEsc(n.lama)}</td><td>${wkEsc(n.lain)}</td><td>${wkEsc(n.jenis)}</td><td>${wkEsc(n.masa)}</td><td>${wkEsc(n.desa)}</td><td>${wkEsc(n.kec)}</td><td>${wkEsc(n.ket)}</td></tr>`).join('') + '</table>';
     if(o.lokasi.length) h += '<h3>Lokasi pemerintahan, adat, dan kampung</h3><table><tr><th>No</th><th>Nama</th><th>Jenis</th><th>Periode</th><th>Koordinat</th><th>Desa / Kecamatan sekarang</th><th>Keterangan</th></tr>' + o.lokasi.map((l,i)=>{ const a = wkCariWilayah(+l.lat,+l.lng)||{}; return `<tr><td>${i+1}</td><td>${wkEsc(l.nama)}</td><td>${wkEsc(wkJenis(l.jenis).k)}</td><td>${wkEsc(l.periode)}</td><td>${isFinite(l.lat)&&isFinite(l.lng)?l.lat+', '+l.lng:''}</td><td>${wkEsc([a.desa,a.kecamatan].filter(Boolean).join(', '))}</td><td>${wkEsc(l.ket)}</td></tr>`; }).join('') + '</table>';
     if(o.foto.length) h += '<h3>Foto dan dokumen</h3><ul>' + o.foto.map(f=>`<li>${wkEsc(f.ket||'(tanpa keterangan)')}</li>`).join('') + '</ul><p><i>Berkas foto tersimpan di folder Drive “Foto Sejarah Wilayah Enrekang”.</i></p>';
     if(o.cerita) h += '<h3>Cerita dan catatan</h3>' + o.cerita.split('\n').map(t=>`<p>${wkEsc(t)}</p>`).join('');
@@ -1729,6 +1789,7 @@ document.addEventListener('click', e=>{
     const o = wkParseW(wkAktif);
     g('wkSejNamaVersi').value = o.nama; g('wkSejSumber').value = o.sumber;
     g('wkSejPemimpin').value = wkKeBaris(o.pemimpin, KP);
+    g('wkSejNamaLama').value = wkKeBaris(o.namaLama, WK_NL);
     g('wkSejLokasi').value = o.lokasi.map(l=>[l.nama||'', l.periode||'', isFinite(l.lat)&&isFinite(l.lng)?(l.lat+', '+l.lng):'', l.ket||'', wkJenis(l.jenis).k].join(' | ')).join('\n');
     wkFotoEdit = (o.foto||[]).map(f=>({id:f.id,ket:f.ket||''})); wkFotoBaru = []; wkFotoEditRender();
     g('wkSejStatus').value = o.status; g('wkSejPemeriksa').value = o.pemeriksa;
@@ -1770,8 +1831,10 @@ document.addEventListener('click', e=>{
     try{
       const semua = wkParseAll(wkSejData[wkAktif]), vi = Math.min(wkVersiIdx[wkAktif]||0, semua.length-1);
       const ubah = { nama:(g('wkSejNamaVersi').value.trim()||('Versi '+(vi+1))), sumber:g('wkSejSumber').value.trim(),
-        pemimpin:wkDariBaris(g('wkSejPemimpin').value, KP), lokasi:wkLokasiBaris(g('wkSejLokasi').value), cerita:g('wkSejCerita').value.trim(),
+        pemimpin:wkDariBaris(g('wkSejPemimpin').value, KP), namaLama:wkDariBaris(g('wkSejNamaLama').value, WK_NL).filter(x=>x.lama), lokasi:wkLokasiBaris(g('wkSejLokasi').value), cerita:g('wkSejCerita').value.trim(),
         foto:wkFotoEdit.map(f=>({id:f.id,ket:(f.ket||'').trim()})), status:g('wkSejStatus').value, pemeriksa:g('wkSejPemeriksa').value.trim() };
+      { const tak = wkNamaLamaRapikan(ubah.namaLama);
+        if(tak.length && !confirm('Desa berikut tidak ditemukan di data SLS: ' + [...new Set(tak)].join(', ') + '.\nPeriksa ejaannya. Tetap simpan?')) throw new Error('Dibatalkan. Perbaiki nama desa.'); }
       if(semua.some((v,i)=>i!==vi && v.nama.toLowerCase()===ubah.nama.toLowerCase())) throw new Error('Nama versi sudah dipakai. Pilih nama lain.');
       semua[vi] = ubah;
       const obj = { versi: semua };
@@ -1822,6 +1885,50 @@ document.addEventListener('click', e=>{
       if(!r || !r.success) throw new Error((r&&r.error)||'Gagal menyimpan');
       wkPenyunting = daftar; p.style.color='#1b6b2f'; p.textContent='Tersimpan.'; wkSejTampil();
     }catch(e){ p.style.color='#b3261e'; p.textContent='Gagal: '+(e.message||'periksa koneksi'); }
+  });
+  let nlIdx = -1;
+  const nlTutup = ()=>{ g('wkNlForm').style.display='none'; g('wkNlPesan').textContent=''; };
+  const nlBuka = (i)=>{
+    const n = i>=0 ? wkParseW(wkAktif).namaLama[i] : {}; nlIdx = i;
+    g('wkNlJudul').textContent = i>=0 ? 'Ubah nama lama' : 'Tambah nama lama';
+    g('wkNlLama').value=n.lama||''; g('wkNlLain').value=n.lain||''; g('wkNlMasa').value=n.masa||''; g('wkNlDesa').value=n.desa||''; g('wkNlKec').value=n.kec||''; g('wkNlKet').value=n.ket||'';
+    const sj = g('wkNlJenis'); if(n.jenis && ![...sj.options].some(o=>o.value===n.jenis)) sj.add(new Option(n.jenis)); sj.value = n.jenis || 'Kampung tua';
+    g('wkNlForm').style.display=''; g('wkNlLama').focus();
+  };
+  async function nlSimpanSemua(ubahFn, pesanEl){
+    const semua = wkParseAll(wkSejData[wkAktif]), vi = Math.min(wkVersiIdx[wkAktif]||0, semua.length-1);
+    ubahFn(semua[vi]);
+    const teks = JSON.stringify({versi:semua});
+    if(teks.length > 38000) throw new Error('Catatan terlalu panjang (batas sekitar 38.000 karakter).');
+    const r = await postApi({ sheet:'sejarah', action:'sejarah_set', token:authToken, data:{ wilayah:wkAktif, teks } });
+    if(r && r.authError){ forceLogout(); throw new Error('Sesi berakhir.'); }
+    if(!r || !r.success) throw new Error((r&&r.error)||'Gagal menyimpan');
+    wkSejData[wkAktif] = { wilayah:wkAktif, teks, diperbarui_oleh:currentUserName||'', diperbarui_waktu:r.waktu||'' };
+    wkSejTampil();
+  }
+  g('wkNlTambah').addEventListener('click', ()=>nlBuka(-1));
+  g('wkNlBatal').addEventListener('click', nlTutup);
+  g('wkNlSimpan').addEventListener('click', async ()=>{
+    const p = g('wkNlPesan'), lama = g('wkNlLama').value.trim();
+    if(!lama){ p.style.color='#b3261e'; p.textContent='Nama lama wajib diisi.'; return; }
+    const n = { lama, lain:g('wkNlLain').value.trim(), jenis:g('wkNlJenis').value, masa:g('wkNlMasa').value.trim(), desa:g('wkNlDesa').value.trim(), kec:g('wkNlKec').value.trim(), ket:g('wkNlKet').value.trim() };
+    const tak = wkNamaLamaRapikan([n]);
+    if(tak.length && !confirm('Desa "'+tak[0]+'" tidak ditemukan di data SLS. Periksa ejaannya.\nTetap simpan?')) return;
+    const ada = wkParseW(wkAktif).namaLama;
+    if(ada.some((x,i)=>i!==nlIdx && x.lama.toLowerCase()===lama.toLowerCase() && (x.desa||'')===(n.desa||'')) && !confirm('Nama "'+lama+'" dengan desa yang sama sudah ada. Tetap simpan sebagai baris baru?')) return;
+    p.style.color='var(--muted)'; p.textContent='Menyimpan…';
+    try{ await nlSimpanSemua(v=>{ if(nlIdx>=0) v.namaLama[nlIdx]=n; else v.namaLama.push(n); }); nlTutup(); }
+    catch(e){ p.style.color='#b3261e'; p.textContent='Gagal: '+(e.message||'periksa koneksi')+' (pastikan Code.gs sudah diperbarui dan Anda berhak mengubah).'; }
+  });
+  g('wkSejTampil').addEventListener('click', async e=>{
+    const be = e.target.closest('[data-nl-edit]'), bd = e.target.closest('[data-nl-del]');
+    if(be){ nlBuka(+be.dataset.nlEdit); g('wkNlForm').scrollIntoView({block:'nearest'}); return; }
+    if(bd){
+      const i = +bd.dataset.nlDel, n = wkParseW(wkAktif).namaLama[i]; if(!n) return;
+      if(!confirm('Hapus nama lama "'+n.lama+'"? Tindakan ini tidak bisa dibatalkan.')) return;
+      try{ await nlSimpanSemua(v=>{ v.namaLama.splice(i,1); }); try{ showToast('Nama lama dihapus.'); }catch(e2){} }
+      catch(er){ try{ showToast('Gagal menghapus: '+(er.message||'periksa koneksi'),'error'); }catch(e2){} }
+    }
   });
   setTimeout(wkSejMuat, 0);
 })();
