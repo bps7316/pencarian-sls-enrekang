@@ -637,10 +637,25 @@
         <span id="wkAksi" style="display:none;margin-left:10px;">
           <button class="btn outline" type="button" id="wkPng" style="padding:3px 10px;font-size:12px;">⬇ PNG</button>
           <button class="btn outline" type="button" id="wkSvg" style="padding:3px 10px;font-size:12px;">⬇ SVG</button>
+          <select id="wkKertas" title="Ukuran kertas untuk PNG/SVG" style="padding:2px 6px;font-size:12px;border:1px solid #b9c4cc;border-radius:6px;"><option value="">Ukuran otomatis</option><option value="a4m">A4 mendatar</option><option value="a4t">A4 tegak</option><option value="a3m">A3 mendatar</option><option value="a3t">A3 tegak</option></select>
+          <button class="btn outline" type="button" id="wkSalin" style="padding:3px 10px;font-size:12px;">🔗 Salin tautan</button>
         </span>
         <div style="margin-top:8px;"><b>Atau gabungkan kecamatan sendiri:</b>
           <span id="wkKecPilih" style="display:inline-flex;gap:4px 12px;flex-wrap:wrap;margin-left:8px;vertical-align:middle;"></span></div>
-        <div style="margin-top:6px;"><label style="cursor:pointer;"><input type="checkbox" id="wkNamaKec" checked> Tampilkan nama kecamatan di peta</label></div>
+        <div style="margin-top:8px;"><b>Pembagian tersimpan:</b>
+          <select id="wkBagiSel" style="padding:3px 8px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;margin-left:6px;max-width:100%;"><option value="">— pilih —</option></select>
+          <span id="wkBagiAksi" style="display:none;margin-left:6px;">
+            <button class="btn outline" type="button" id="wkBagiBaru" style="padding:2px 10px;font-size:12px;">＋ Simpan pembagian</button>
+            <button class="btn outline" type="button" id="wkBagiUbah" style="padding:2px 10px;font-size:12px;">Ubah</button>
+            <button class="btn outline" type="button" id="wkBagiHapus" style="padding:2px 10px;font-size:12px;color:#b3261e;border-color:#b3261e;">Hapus</button></span>
+          <div id="wkBagiForm" style="display:none;margin-top:6px;padding:8px 10px;border:1px solid #b9c4cc;border-radius:8px;background:#fff;">
+            <input id="wkBagiNama" placeholder="Nama pembagian (mis. Pembagian tim Duri)" maxlength="80" style="width:100%;box-sizing:border-box;padding:4px 8px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;">
+            <div style="font-size:12px;color:var(--muted);margin:4px 0;">Satu baris satu kelompok: <code>Nama kelompok: Kecamatan, Kecamatan</code>. Contoh: <code>Tim A: Malua, Anggeraja</code> lalu <code>Tim B: Alla, Curio, Baroko, Masalle</code>. Warna otomatis; boleh tambah <code>| #f4a6a0</code> di akhir baris.</div>
+            <textarea id="wkBagiIsi" rows="5" style="width:100%;box-sizing:border-box;font:inherit;padding:6px;border:1px solid #b9c4cc;border-radius:6px;"></textarea>
+            <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><button class="btn" type="button" id="wkBagiSimpan" style="padding:3px 14px;">Simpan</button><button class="btn outline" type="button" id="wkBagiBatal" style="padding:3px 14px;">Batal</button><span id="wkBagiPesan" style="font-size:12.5px;"></span></div>
+          </div></div>
+        <div style="margin-top:6px;"><label style="cursor:pointer;"><input type="checkbox" id="wkNamaKec" checked> Tampilkan nama kecamatan di peta</label>
+          <label style="cursor:pointer;margin-left:14px;"><input type="checkbox" id="wkNlLyr"> Tampilkan nama lama (dahulu) di peta</label></div>
         <div style="margin-top:8px;"><b>Cari nama lama:</b> <input type="search" id="wkNamaCari" placeholder="mis. Bassaran, Orong, atau nama desa sekarang" style="width:min(340px,100%);padding:4px 8px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;vertical-align:middle;">
           <div id="wkNamaHasil" style="margin-top:4px;font-size:13px;"></div></div>
         <div id="wkInfo" style="margin-top:4px;color:var(--muted);font-size:12.5px;"></div>
@@ -654,6 +669,8 @@
             <select id="wkSejVersi" style="padding:4px 8px;border:1px solid #b9c4cc;border-radius:6px;font:inherit;font-size:13px;max-width:100%;"></select>
             <button class="btn outline" type="button" id="wkSejVersiBaru" style="display:none;padding:3px 10px;font-size:12px;">＋ Versi baru</button>
             <button class="btn outline" type="button" id="wkNlTambah" style="display:none;padding:3px 10px;font-size:12px;">＋ Tambah nama lama</button>
+            <label class="btn outline" id="wkNlImporLbl" style="display:none;cursor:pointer;padding:3px 10px;font-size:12px;">⬆ Impor nama lama (CSV/Excel)<input type="file" id="wkNlImpor" accept=".csv,.tsv,.txt,.xlsx,.xls" style="display:none;"></label>
+            <button class="btn outline" type="button" id="wkCadangan" style="display:none;padding:3px 10px;font-size:12px;">⬇ Cadangan catatan (JSON)</button>
             <button class="btn outline" type="button" id="wkSejVersiHapus" style="display:none;padding:3px 10px;font-size:12px;color:#b3261e;border-color:#b3261e;">Hapus versi ini</button>
             <span id="wkSejSumberInfo" style="flex-basis:100%;font-size:12.5px;color:var(--muted);"></span>
           </div>
@@ -1425,6 +1442,10 @@ const WILAYAH_KERJA = [
 ];
 const WK_KEC = {'010':'Maiwa','011':'Bungin','020':'Enrekang','021':'Cendana','030':'Baraka','031':'Buntu Batu','040':'Anggeraja','041':'Malua','050':'Alla','051':'Curio','052':'Masalle','053':'Baroko'};
 let wkAktif = 'semua', wkViewBoxAsli = null, wkKustom = [], wkNamaKec = true, pzHome = null;
+let wkBagi = [], wkBagiAktif = null, wkNlTampil = false, wkTautanSelesai = false;
+const WK_WARNA = ['#f4a6a0','#9cc4ec','#a6dcc1','#f3d58a','#c9b2e6','#f0b2cf','#c4dd9b','#f5c19a'];
+const WK_KERTAS = {a4m:[297,210], a4t:[210,297], a3m:[420,297], a3t:[297,420]};
+const WK_URL = (()=>{ try{ return new URLSearchParams(location.search); }catch(e){ return new URLSearchParams(''); } })();
 /* Geser dan zoom Peta Ringkas lewat viewBox (seperti Peta Sebaran): roda mouse/cubit = zoom, seret = geser, tombol Kembali = tampilan awal. */
 function pzSet(sv, v){ sv.setAttribute('viewBox', v.map(n=>Number(n).toFixed(2)).join(' ')); }
 function pzZoom(sv, f, cx, cy){
@@ -1469,13 +1490,19 @@ function setWilayahKerja(id){
   if(!wkViewBoxAsli) wkViewBoxAsli = sv.getAttribute('viewBox');
   let w = WILAYAH_KERJA.find(x=>x.id===id);
   if(id==='kustom' && wkKustom.length){ const ks = Object.keys(WK_KEC).filter(k=>wkKustom.includes(k)); w = {id:'kustom', nama:'Gabungan', kec:ks, ket:ks.map(k=>WK_KEC[k]).join(', ')}; }
+  if(id==='bagi' && wkBagiAktif){
+    const kodeSemua = [...new Set(wkBagiAktif.kelompok.flatMap(k=>k.kec))], ks = Object.keys(WK_KEC).filter(k=>kodeSemua.includes(k));
+    w = {id:'bagi', nama:wkBagiAktif.nama, kec:ks, ket:wkBagiAktif.kelompok.map(k=>k.nama).join(' · '), kelompok:wkBagiAktif.kelompok};
+  }
   wkAktif = w ? w.id : 'semua';
+  if(wkAktif!=='bagi'){ wkBagiAktif = null; const bs=document.getElementById('wkBagiSel'); if(bs) bs.value=''; }
   if(wkAktif!=='kustom'){ wkKustom = []; document.querySelectorAll('#wkKecPilih input').forEach(c=>{ c.checked=false; }); }
   // reset
   const old = sv.querySelector('#wkClip'); if(old) old.remove();
   const oldT = sv.querySelector('#wkJudul'); if(oldT) oldT.remove();
   sv.querySelectorAll('[id^="lyr-"]').forEach(g=>{ g.removeAttribute('clip-path'); });
-  sv.querySelectorAll('path[id^="kec-"]').forEach(p=>{ p.style.display=''; });
+  sv.querySelectorAll('path[id^="kec-"]').forEach(p=>{ p.style.display=''; p.style.fill=''; });
+  { const lg=sv.querySelector('#wkLegenda'); if(lg) lg.remove(); }
   sv.querySelectorAll(':scope > text').forEach(t=>{ t.style.display=''; });
   ['lyr-kompas','lyr-skala','lyr-legenda'].forEach(i=>{ const g=sv.querySelector('#'+i); if(g) g.style.display=''; });
   sv.setAttribute('viewBox', wkViewBoxAsli);
@@ -1491,13 +1518,24 @@ function setWilayahKerja(id){
     sv.querySelectorAll(':scope > text').forEach(t=>{ t.style.display='none'; });
     let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
     pilih.forEach(p=>{ const b=p.getBBox(); x1=Math.min(x1,b.x); y1=Math.min(y1,b.y); x2=Math.max(x2,b.x+b.width); y2=Math.max(y2,b.y+b.height); });
-    const judulTxt = (w.id==='kustom' ? 'Peta Kecamatan ' + w.ket : 'Peta Wilayah Historis ' + w.nama) + ' · Kab. Enrekang';
+    const judulTxt = (w.id==='kustom' ? 'Peta Kecamatan ' + w.ket : w.id==='bagi' ? 'Peta ' + w.nama : 'Peta Wilayah Historis ' + w.nama) + ' · Kab. Enrekang';
     let baris = [judulTxt];
     if(judulTxt.length > 52){ const parts = judulTxt.split(', '); if(parts.length>1){ let best=1, bd=1e9; for(let i=1;i<parts.length;i++){ const d=Math.abs(parts.slice(0,i).join(', ').length - parts.slice(i).join(', ').length); if(d<bd){bd=d;best=i;} } baris=[parts.slice(0,best).join(', ')+',', parts.slice(best).join(', ')]; } }
     const pad = Math.max(x2-x1, y2-y1)*0.04, lebar = x2-x1+2*pad, panjang = Math.max(...baris.map(b=>b.length));
     const fs = Math.min(Math.max(x2-x1, y2-y1)*0.035, lebar/40, lebar/(panjang*0.62)), head = fs*(0.8 + 1.3*baris.length);
-    const vx = x1-pad, vy = y1-pad-head, vw = (x2-x1)+2*pad, vh = (y2-y1)+2*pad+head;
+    const nK = w.kelompok ? w.kelompok.length : 0, legH = nK ? fs*(1.5*nK+0.8) : 0;
+    const vx = x1-pad, vy = y1-pad-head, vw = (x2-x1)+2*pad, vh = (y2-y1)+2*pad+head+legH;
     sv.setAttribute('viewBox', [vx,vy,vw,vh].map(n=>n.toFixed(1)).join(' '));
+    if(nK){
+      const g = document.createElementNS(NS,'g'); g.setAttribute('id','wkLegenda');
+      w.kelompok.forEach((k,i)=>{
+        const col = k.warna || WK_WARNA[i%WK_WARNA.length];
+        k.kec.forEach(c=>{ const p = sv.querySelector('#kec-'+c); if(p) p.style.fill = col; });
+        const yy = vy+vh-legH+fs*(0.5+1.5*i);
+        g.insertAdjacentHTML('beforeend', `<rect x="${(vx+pad).toFixed(1)}" y="${yy.toFixed(1)}" width="${(fs*0.9).toFixed(1)}" height="${(fs*0.9).toFixed(1)}" fill="${col}" stroke="#12302B" stroke-width="${(fs/18).toFixed(1)}"/><text x="${(vx+pad+fs*1.3).toFixed(1)}" y="${(yy+fs*0.75).toFixed(1)}" font-size="${(fs*0.85).toFixed(1)}" font-family="Arial,sans-serif" fill="#12302B"><tspan font-weight="700">${wkEsc(k.nama)}</tspan> (${wkEsc(k.kec.map(c=>WK_KEC[c]||c).join(', '))})</text>`);
+      });
+      sv.appendChild(g);
+    }
     const t = document.createElementNS(NS,'text'); t.setAttribute('id','wkJudul');
     t.setAttribute('font-size', fs.toFixed(1)); t.setAttribute('font-weight','700'); t.setAttribute('fill','#12302B');
     baris.forEach((b,i)=>{ const ts = document.createElementNS(NS,'tspan'); ts.setAttribute('x',(vx+pad).toFixed(1)); ts.setAttribute('y',(vy+fs*(1.15+1.3*i)).toFixed(1)); ts.textContent = b; t.appendChild(ts); });
@@ -1510,6 +1548,7 @@ function setWilayahKerja(id){
   }
   { const lk = sv.querySelector('#lyr-label-kec'); if(lk) lk.style.display = wkNamaKec ? '' : 'none'; }
   pzHome = sv.getAttribute('viewBox');
+  try{ wkGambarNamaLama(); wkBagiRender(); }catch(e){}
   document.querySelectorAll('#wkBtns button').forEach(b=>b.classList.toggle('outline', b.dataset.wk!==wkAktif));
   try{ wkSejTampil(); }catch(e){}
 }
@@ -1519,6 +1558,97 @@ function wkNamaCariJalan(){
   const hit = [];
   WILAYAH_KERJA.forEach(w=>{ if(!wkSejData[w.id]) return; wkParseAll(wkSejData[w.id]).forEach((v,vi)=>v.namaLama.forEach(n=>{ if([n.lama,n.lain,n.desa,n.kec].join(' ').toLowerCase().includes(q)) hit.push({w,vi,v,n}); })); });
   out.innerHTML = !hit.length ? '<span style="color:var(--muted);">Tidak ada nama lama yang cocok.</span>' : hit.slice(0,30).map(h=>`<div style="padding:2px 0;"><b>${wkEsc(h.n.lama)}</b>${h.n.jenis?' ('+wkEsc(h.n.jenis)+')':''} → ${wkEsc([h.n.desa?'Desa '+h.n.desa:'sekarang belum dicatat', h.n.kec?'Kec. '+h.n.kec:''].filter(Boolean).join(', '))} <a href="#" data-w="${h.w.id}" data-v="${h.vi}" onclick="return false;" style="font-size:12px;">· ${wkEsc(h.w.nama)}, ${wkEsc(h.v.nama)}</a></div>`).join('');
+}
+/* ----- nama lama di peta ----- */
+function wkKodeKec(nama){ const u = String(nama||'').trim().toUpperCase(); return Object.keys(WK_KEC).find(k=>WK_KEC[k].toUpperCase()===u) || null; }
+function wkGambarNamaLama(){
+  const sv = wkSvg(); if(!sv) return;
+  const lama = sv.querySelector('#wkNamaLamaLyr'); if(lama) lama.remove();
+  if(!wkNlTampil) return;
+  const vb = (pzHome||sv.getAttribute('viewBox')).split(' ').map(Number), fs = Math.max(vb[2],vb[3])/110, NS='http://www.w3.org/2000/svg';
+  const tampak = [...sv.querySelectorAll('path[id^="kec-"]')].filter(p=>p.style.display!=='none').map(p=>p.id.slice(4));
+  const per = {};
+  WILAYAH_KERJA.forEach(w=>{ if(!wkSejData[w.id]) return; wkParseAll(wkSejData[w.id]).forEach(v=>v.namaLama.forEach(n=>{ if(!n.desa) return; const k=n.desa.trim().toUpperCase(); const o=(per[k]=per[k]||{desa:n.desa,lama:new Set()}); o.lama.add(n.lama); })); });
+  const pos = {}; try{ (SLS_DATA||[]).forEach(r=>{ if(!r.nmdesa||!isFinite(r.lat)||!isFinite(r.lng)||r.lat==null) return; const k=String(r.nmdesa).trim().toUpperCase(); if(!per[k]) return; const o=(pos[k]=pos[k]||{la:0,ln:0,n:0,kec:r.nmkec}); o.la+=+r.lat; o.ln+=+r.lng; o.n++; }); }catch(e){}
+  const g = document.createElementNS(NS,'g'); g.setAttribute('id','wkNamaLamaLyr'); let n=0;
+  Object.keys(per).forEach(k=>{ const q=pos[k]; if(!q) return; const kode=wkKodeKec(q.kec); if(kode && !tampak.includes(kode)) return;
+    const p = wkXY({lat:q.la/q.n,lng:q.ln/q.n}); if(!p) return;
+    const teks = 'dahulu: ' + [...per[k].lama].join(', ');
+    g.insertAdjacentHTML('beforeend', `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(fs*0.35).toFixed(1)}" fill="#6b3fa0" stroke="#fff" stroke-width="${(fs/10).toFixed(1)}"/><text x="${(p[0]+fs*0.6).toFixed(1)}" y="${(p[1]+fs*0.3).toFixed(1)}" font-size="${fs.toFixed(1)}" font-style="italic" font-weight="700" font-family="Arial,sans-serif" fill="#6b3fa0" stroke="#fff" stroke-width="${(fs/4).toFixed(1)}" paint-order="stroke">${wkEsc(teks)}</text>`); n++; });
+  sv.appendChild(g);
+}
+/* ----- pembagian tersimpan ----- */
+function wkBagiRender(){
+  const sel = document.getElementById('wkBagiSel'); if(!sel) return;
+  const aktif = wkBagiAktif ? wkBagi.findIndex(b=>b.nama===wkBagiAktif.nama) : -1;
+  sel.innerHTML = '<option value="">— pilih —</option>' + wkBagi.map((b,i)=>`<option value="${i}">${wkEsc(b.nama)}</option>`).join('');
+  sel.value = aktif>=0 ? String(aktif) : '';
+  const ak = document.getElementById('wkBagiAksi'); if(ak) ak.style.display = wkBolehEdit() ? '' : 'none';
+  sel.parentElement.style.display = (wkBagi.length || wkBolehEdit()) ? '' : 'none';
+}
+function wkBagiDariTeks(txt){
+  const out = [], bad = [];
+  String(txt||'').split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
+    const i = l.indexOf(':'); if(i<1){ bad.push(l); return; }
+    const nama = l.slice(0,i).trim(); let sisa = l.slice(i+1), warna = '';
+    const m = sisa.match(/\|\s*(#[0-9a-fA-F]{6})\s*$/); if(m){ warna = m[1]; sisa = sisa.replace(/\|[^|]*$/,''); }
+    const kec = [], tak = [];
+    sisa.split(/[,;]/).map(x=>x.trim()).filter(Boolean).forEach(t=>{ const kd = WK_KEC[t] ? t : wkKodeKec(t); if(kd) kec.push(kd); else tak.push(t); });
+    if(tak.length) bad.push(nama+': '+tak.join(', ')); else if(!kec.length) bad.push(l); else out.push({nama, kec:[...new Set(kec)], warna});
+  });
+  return {kelompok:out, bad};
+}
+function wkBagiKeTeks(b){ return b.kelompok.map(k=>k.nama+': '+k.kec.map(c=>WK_KEC[c]).join(', ')+(k.warna?' | '+k.warna:'')).join('\n'); }
+/* ----- tautan, kertas, cadangan, impor ----- */
+function wkTautan(){
+  const base = location.origin + location.pathname;
+  if(wkAktif==='kustom') return base + '?gabung=' + wkKustom.join(',');
+  if(wkAktif==='bagi' && wkBagiAktif) return base + '?bagi=' + encodeURIComponent(wkBagiAktif.nama);
+  if(wkAktif!=='semua') return base + '?wk=' + wkAktif;
+  return base;
+}
+async function wkTautanTerapkan(){
+  if(wkTautanSelesai || currentRole==='umum') return;
+  const wk = WK_URL.get('wk'), gb = WK_URL.get('gabung'), bg = WK_URL.get('bagi');
+  if(!wk && !gb && !bg) { wkTautanSelesai = true; return; }
+  if(bg && !wkBagi.length) return;               // tunggu data pembagian dimuat
+  wkTautanSelesai = true;
+  try{
+    const tb = document.querySelector('.tab-btn[data-tab="wilayah"]'); if(tb) tb.click();
+    setPetaStatis('ringkas'); await loadPetaInline();
+    if(wk && WILAYAH_KERJA.some(w=>w.id===wk)) setWilayahKerja(wk);
+    else if(gb){ const ks = gb.split(',').filter(k=>WK_KEC[k]); if(ks.length){ wkKustom = ks; document.querySelectorAll('#wkKecPilih input').forEach(c=>{ c.checked = ks.includes(c.value); }); setWilayahKerja('kustom'); } }
+    else if(bg){ const b = wkBagi.find(x=>x.nama===bg); if(b){ wkBagiAktif = b; setWilayahKerja('bagi'); } else showToast('Pembagian "'+bg+'" tidak ditemukan.','error'); }
+    const h = document.getElementById('petaStatisInline'); if(h) h.scrollIntoView({block:'center'});
+  }catch(e){}
+}
+function wkKertasSesuaikan(c, vb, tinggi){
+  const sel = document.getElementById('wkKertas'), kt = sel && WK_KERTAS[sel.value]; if(!kt) return null;
+  const r = kt[0]/kt[1]; let x=vb[0], y=vb[1], W=vb[2], H=tinggi;
+  if(W/H < r){ const nw = H*r; x -= (nw-W)/2; W = nw; } else { const nh = W/r; y -= (nh-H)/2; H = nh; }
+  c.insertAdjacentHTML('afterbegin', `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${W.toFixed(1)}" height="${H.toFixed(1)}" fill="#fff"/>`);
+  c.setAttribute('viewBox', [x,y,W,H].map(n=>n.toFixed(1)).join(' '));
+  c.setAttribute('width', kt[0]+'mm'); c.setAttribute('height', kt[1]+'mm');
+  return {w:W, h:H};
+}
+function wkMuatXlsx(){ return window.XLSX ? Promise.resolve() : new Promise((ok,no)=>{ const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload=ok; sc.onerror=()=>no(new Error('Pustaka Excel gagal dimuat. Simpan berkas sebagai CSV lalu impor lagi.')); document.head.appendChild(sc); }); }
+function wkCsvParse(t){
+  t = String(t||'').replace(/^\uFEFF/,''); const first = t.split('\n')[0]||'';
+  const d = [['\t',(first.match(/\t/g)||[]).length],[';',(first.match(/;/g)||[]).length],[',',(first.match(/,/g)||[]).length]].sort((a,b)=>b[1]-a[1])[0][0];
+  const rows = []; let r = [], c = '', q = false;
+  for(let i=0;i<t.length;i++){ const ch=t[i];
+    if(q){ if(ch==='"'){ if(t[i+1]==='"'){ c+='"'; i++; } else q=false; } else c+=ch; }
+    else if(ch==='"') q=true; else if(ch===d){ r.push(c); c=''; } else if(ch==='\n'){ r.push(c); rows.push(r); r=[]; c=''; } else if(ch!=='\r') c+=ch; }
+  if(c!==''||r.length){ r.push(c); rows.push(r); }
+  return rows.filter(x=>x.some(v=>String(v).trim()));
+}
+function wkTabelKeNama(rows){
+  const sin = {lama:['nama lama','lama','nama','kampung','nama kampung'], lain:['ejaan lain','ejaan','lain','alias','nama lain'], jenis:['jenis','tipe'], masa:['masa','periode','zaman'], desa:['desa sekarang','desa','desa/kelurahan','kelurahan'], kec:['kecamatan sekarang','kecamatan','kec'], ket:['keterangan','ket','catatan']};
+  const head = rows[0].map(h=>String(h).trim().toLowerCase()), peta = {};
+  Object.keys(sin).forEach(k=>{ const i = head.findIndex(h=>sin[k].includes(h)); if(i>=0) peta[k]=i; });
+  let data = rows;
+  if(Object.keys(peta).length>=2 && peta.lama!=null) data = rows.slice(1); else WK_NL.forEach((k,i)=>{ peta[k]=i; });
+  return data.map(r=>{ const o={}; WK_NL.forEach(k=>{ o[k] = peta[k]!=null ? String(r[peta[k]]==null?'':r[peta[k]]).trim() : ''; }); return o; }).filter(o=>o.lama);
 }
 function wkSerialize(){
   const sv = wkSvg(); if(!sv) return null;
@@ -1544,6 +1674,7 @@ function wkSerialize(){
     c.insertAdjacentHTML('afterbegin', `<rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${tinggi.toFixed(1)}" fill="#fff"/>`);
     c.setAttribute('viewBox', [vb[0],vb[1],vb[2],tinggi].map(n=>Number(n).toFixed(1)).join(' '));
   }
+  { const kp = wkKertasSesuaikan(c, vb, tinggi); if(kp){ return {txt:'<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(c), w:kp.w, h:kp.h}; } }
   c.setAttribute('width', Math.round(vb[2])); c.setAttribute('height', Math.round(tinggi));
   return {txt:'<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(c), w:vb[2], h:tinggi};
 }
@@ -1572,6 +1703,41 @@ function wkUnduh(fmt){
   kp.innerHTML = Object.keys(WK_KEC).map(k=>`<label style="cursor:pointer;white-space:nowrap;"><input type="checkbox" value="${k}"> ${WK_KEC[k]}</label>`).join('');
   kp.addEventListener('change', ()=>{ wkKustom = [...kp.querySelectorAll('input:checked')].map(c=>c.value); if(wkKustom.length) setWilayahKerja('kustom'); else setWilayahKerja('semua'); });
   document.getElementById('wkNamaKec').addEventListener('change', e=>{ wkNamaKec = e.target.checked; setWilayahKerja(wkAktif); });
+  document.getElementById('wkNlLyr').addEventListener('change', e=>{ wkNlTampil = e.target.checked; wkGambarNamaLama(); });
+  document.getElementById('wkSalin').addEventListener('click', async ()=>{ const u = wkTautan(); try{ await navigator.clipboard.writeText(u); showToast('Tautan disalin. Pembukanya perlu login.'); }catch(e){ window.prompt('Salin tautan ini:', u); } });
+  const bs = document.getElementById('wkBagiSel'), bf = document.getElementById('wkBagiForm'); let bagiIdx = -1;
+  bs.addEventListener('change', ()=>{ if(bs.value===''){ if(wkAktif==='bagi') setWilayahKerja('semua'); return; } wkBagiAktif = wkBagi[+bs.value]; setWilayahKerja('bagi'); });
+  const bagiBuka = (i)=>{ bagiIdx = i; document.getElementById('wkBagiPesan').textContent='';
+    document.getElementById('wkBagiNama').value = i>=0 ? wkBagi[i].nama : '';
+    document.getElementById('wkBagiIsi').value = i>=0 ? wkBagiKeTeks(wkBagi[i]) : (wkKustom.length ? 'Gabungan: ' + wkKustom.map(k=>WK_KEC[k]).join(', ') : '');
+    bf.style.display=''; document.getElementById('wkBagiNama').focus(); };
+  document.getElementById('wkBagiBaru').addEventListener('click', ()=>bagiBuka(-1));
+  document.getElementById('wkBagiUbah').addEventListener('click', ()=>{ if(bs.value==='') { showToast('Pilih pembagian dulu.','error'); return; } bagiBuka(+bs.value); });
+  document.getElementById('wkBagiBatal').addEventListener('click', ()=>{ bf.style.display='none'; });
+  const bagiKirim = async (daftar)=>{
+    const teks = JSON.stringify(daftar); if(teks.length>38000) throw new Error('Terlalu banyak data pembagian.');
+    const r = await postApi({ sheet:'sejarah', action:'sejarah_gabungan_set', token:authToken, data:{ teks } });
+    if(r && r.authError){ forceLogout(); throw new Error('Sesi berakhir.'); }
+    if(!r || !r.success) throw new Error((r&&r.error)||'Gagal menyimpan'); wkBagi = daftar;
+  };
+  document.getElementById('wkBagiSimpan').addEventListener('click', async ()=>{
+    const p = document.getElementById('wkBagiPesan'), nama = document.getElementById('wkBagiNama').value.trim();
+    const {kelompok, bad} = wkBagiDariTeks(document.getElementById('wkBagiIsi').value);
+    if(!nama){ p.style.color='#b3261e'; p.textContent='Nama pembagian wajib diisi.'; return; }
+    if(bad.length){ p.style.color='#b3261e'; p.textContent='Tidak dikenali: '+bad.slice(0,3).join(' ; ')+'. Tulis nama kecamatan seperti di daftar.'; return; }
+    if(!kelompok.length){ p.style.color='#b3261e'; p.textContent='Isi minimal satu kelompok.'; return; }
+    if(wkBagi.some((b,i)=>i!==bagiIdx && b.nama.toLowerCase()===nama.toLowerCase())){ p.style.color='#b3261e'; p.textContent='Nama pembagian sudah dipakai.'; return; }
+    const daftar = wkBagi.slice(); const baru = {nama, kelompok}; if(bagiIdx>=0) daftar[bagiIdx]=baru; else daftar.push(baru);
+    p.style.color='var(--muted)'; p.textContent='Menyimpan…';
+    try{ await bagiKirim(daftar); bf.style.display='none'; wkBagiAktif = baru; setWilayahKerja('bagi'); }
+    catch(e){ p.style.color='#b3261e'; p.textContent='Gagal: '+(e.message||'periksa koneksi')+' (pastikan Code.gs sudah diperbarui).'; }
+  });
+  document.getElementById('wkBagiHapus').addEventListener('click', async ()=>{
+    if(bs.value===''){ showToast('Pilih pembagian dulu.','error'); return; }
+    const b = wkBagi[+bs.value]; if(!confirm('Hapus pembagian "'+b.nama+'"?')) return;
+    try{ await bagiKirim(wkBagi.filter(x=>x!==b)); if(wkAktif==='bagi') setWilayahKerja('semua'); else wkBagiRender(); }catch(e){ showToast('Gagal menghapus: '+(e.message||''),'error'); }
+  });
+  document.getElementById('wkKertas').addEventListener('change', ()=>{});
   document.getElementById('wkPng').addEventListener('click', ()=>wkUnduh('png'));
   document.getElementById('wkSvg').addEventListener('click', ()=>wkUnduh('svg'));
 })();
@@ -1659,6 +1825,8 @@ function wkSejTampil(){
     document.getElementById('wkSejUbah').style.display = boleh ? '' : 'none';
     document.getElementById('wkSejVersiBaru').style.display = boleh ? '' : 'none';
     document.getElementById('wkNlTambah').style.display = boleh ? '' : 'none';
+    document.getElementById('wkNlImporLbl').style.display = boleh ? '' : 'none';
+    document.getElementById('wkCadangan').style.display = boleh ? '' : 'none';
     document.getElementById('wkSejVersiHapus').style.display = (boleh && semua.length>1) ? '' : 'none';
     const pb = document.getElementById('wkSejPenBox'); if(pb){ pb.style.display = currentRole==='admin' ? '' : 'none'; const pi = document.getElementById('wkPenInput'); if(pi && document.activeElement!==pi) pi.value = wkPenyunting.join(', '); } }
   const q = (document.getElementById('wkSejCari')||{value:''}).value.trim().toLowerCase();
@@ -1686,6 +1854,7 @@ function wkSejTampil(){
   document.getElementById('wkSejEdit').style.display = 'none';
   { const nf=document.getElementById('wkNlForm'); if(nf) nf.style.display='none'; }
   wkGambarLokasi();
+  try{ wkGambarNamaLama(); }catch(e){}
   if(o.foto.length && !q) wkGaleriIsi(o.foto, 'wkSejGaleri');
   try{ whRefresh(); }catch(e){}
   try{ wkNamaCariJalan(); }catch(e){}
@@ -1697,9 +1866,11 @@ async function wkSejMuat(){
     if(!Array.isArray(j)) return;
     const d = {}; j.forEach(x=>{ if(x && WILAYAH_KERJA.some(w=>w.id===x.wilayah)) d[x.wilayah] = x; });
     const pr = j.find(x=>x && x.wilayah==='_penyunting'); if(pr) wkPenyunting = String(pr.teks||'').split(',').map(t=>t.trim().toLowerCase()).filter(Boolean);
+    const gb = j.find(x=>x && x.wilayah==='_gabungan'); if(gb){ try{ const a = JSON.parse(String(gb.teks||'[]').replace(/^'/,'')); if(Array.isArray(a)) wkBagi = a.filter(x=>x && x.nama && Array.isArray(x.kelompok)); }catch(e){} }
     if(!j.length || Object.keys(d).length) wkSejData = d;   // abaikan balasan dari Code.gs lama yang bukan data sejarah 
   }catch(e){}
   wkSejTampil();
+  try{ wkBagiRender(); wkTautanTerapkan(); }catch(e){}
 }
 const wkFotoCache = {};
 async function wkAmbilFoto(id){
@@ -1878,7 +2049,7 @@ document.addEventListener('click', e=>{
     try{
       const semua = wkParseAll(wkSejData[wkAktif]), vi = Math.min(wkVersiIdx[wkAktif]||0, semua.length-1);
       const ubah = { nama:(g('wkSejNamaVersi').value.trim()||('Versi '+(vi+1))), sumber:g('wkSejSumber').value.trim(),
-        pemimpin:wkDariBaris(g('wkSejPemimpin').value, KP), namaLama:wkDariBaris(g('wkSejNamaLama').value, WK_NL).filter(x=>x.lama), lokasi:wkLokasiBaris(g('wkSejLokasi').value), cerita:g('wkSejCerita').value.trim(),
+        pemimpin:wkDariBaris(g('wkSejPemimpin').value, KP), namaLama:wkDariBaris(g('wkSejNamaLama').value.replace(/\t/g,' | '), WK_NL).filter(x=>x.lama), lokasi:wkLokasiBaris(g('wkSejLokasi').value), cerita:g('wkSejCerita').value.trim(),
         foto:wkFotoEdit.map(f=>({id:f.id,ket:(f.ket||'').trim()})), status:g('wkSejStatus').value, pemeriksa:g('wkSejPemeriksa').value.trim() };
       { const tak = wkNamaLamaRapikan(ubah.namaLama);
         if(tak.length && !confirm('Desa berikut tidak ditemukan di data SLS: ' + [...new Set(tak)].join(', ') + '.\nPeriksa ejaannya. Tetap simpan?')) throw new Error('Dibatalkan. Perbaiki nama desa.'); }
@@ -1954,6 +2125,28 @@ document.addEventListener('click', e=>{
     wkSejTampil();
   }
   g('wkNlTambah').addEventListener('click', ()=>nlBuka(-1));
+  g('wkCadangan').addEventListener('click', ()=>{
+    const o = { dibuat:new Date().toISOString(), catatan:'Cadangan catatan sejarah Cari SLS', wilayah:wkSejData, pembagian:wkBagi, penyunting:wkPenyunting };
+    const u = URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'})), a = document.createElement('a');
+    a.href=u; a.download='cadangan_sejarah_'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000);
+  });
+  g('wkNlImpor').addEventListener('change', async e=>{
+    const f = e.target.files[0]; e.target.value=''; if(!f) return;
+    try{
+      let rows;
+      if(/\.xlsx?$/i.test(f.name)){ await wkMuatXlsx(); const wb = XLSX.read(await f.arrayBuffer(), {type:'array'}); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:''}).filter(r=>r.some(v=>String(v).trim())); }
+      else rows = wkCsvParse(await f.text());
+      if(!rows.length) throw new Error('Berkas kosong.');
+      const baru = wkTabelKeNama(rows); if(!baru.length) throw new Error('Tidak ada baris dengan kolom nama lama. Baris pertama sebaiknya judul kolom: nama lama, ejaan lain, jenis, masa, desa, kecamatan, keterangan.');
+      const tak = wkNamaLamaRapikan(baru), ada = wkParseW(wkAktif).namaLama;
+      const tambah = baru.filter(n=>!ada.some(x=>x.lama.toLowerCase()===n.lama.toLowerCase() && (x.desa||'')===(n.desa||'')));
+      if(!tambah.length) throw new Error('Semua baris sudah ada di catatan ini.');
+      const msg = tambah.length+' nama lama akan ditambahkan ke versi "'+wkParseW(wkAktif).nama+'"'+(baru.length-tambah.length?' ('+(baru.length-tambah.length)+' baris kembar dilewati)':'')+'.'+(tak.length?'\n\nDesa tidak ditemukan di data SLS: '+[...new Set(tak)].slice(0,8).join(', ')+(new Set(tak).size>8?', …':'')+'.':'')+'\n\nLanjutkan?';
+      if(!confirm(msg)) return;
+      await nlSimpanSemua(v=>{ tambah.forEach(n=>v.namaLama.push(n)); });
+      try{ showToast(tambah.length+' nama lama diimpor.'); }catch(e2){}
+    }catch(er){ try{ showToast('Impor gagal: '+(er.message||'periksa berkas'),'error'); }catch(e2){} }
+  });
   g('wkNlBatal').addEventListener('click', nlTutup);
   g('wkNlSimpan').addEventListener('click', async ()=>{
     const p = g('wkNlPesan'), lama = g('wkNlLama').value.trim();
@@ -4931,7 +5124,7 @@ function setRole(role){
   rolePill.className = 'role-pill ' + role;
   try{ if(role==='admin' || usRows.length) loadUsulan(); }catch(e){}
   try{ whMapList.forEach(m=>{ if(m._applyExtraVisibility) m._applyExtraVisibility(); }); }catch(e){}
-  try{ if(role==='umum'){ wkSejData = {}; whRefresh(); if(typeof setWilayahKerja==='function' && wkAktif!=='semua') setWilayahKerja('semua'); } else if(typeof wkSejMuat==='function') wkSejMuat(); }catch(e){}
+  try{ if(role==='umum'){ wkSejData = {}; wkBagi = []; wkBagiAktif = null; whRefresh(); if(typeof setWilayahKerja==='function' && wkAktif!=='semua') setWilayahKerja('semua'); } else if(typeof wkSejMuat==='function') wkSejMuat(); }catch(e){}
   loginBtn.style.display = (role==='umum') ? 'inline-block' : 'none';
   logoutBtn.style.display = (role==='umum') ? 'none' : 'inline-block';
 }
