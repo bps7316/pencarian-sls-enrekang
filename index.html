@@ -132,6 +132,9 @@
 
   body:not(.role-admin) .admin-only{display:none !important;}
   body.role-umum .staff-only{display:none !important;}
+  body.role-sejarah .staff-only:not(.sejarah-ok){display:none !important;}
+  body.role-sejarah .coord-editor, body.role-sejarah .admin-only{display:none !important;}
+  body.role-bps7316:not(.sej-petugas) #wkBox:not(.sej-ok){display:none !important;}
   body:not(.role-umum) .umum-only{display:none !important;}
   #usTable thead th{position:sticky;top:0;z-index:2;}
   #pgTable thead th{position:sticky;top:0;z-index:2;}
@@ -633,7 +636,7 @@
         <button class="btn" type="button" data-peta="lengkap">🗺️ Peta Lengkap (detail, nama dusun)</button>
         <button class="btn outline" type="button" data-peta="ringkas">📄 Peta Ringkas (kecamatan, desa &amp; SLS, ringan)</button>
       </div>
-      <div id="wkBox" class="staff-only" style="display:none;margin:0 0 10px;padding:8px 12px;border:1px solid #a9d8ef;border-radius:8px;background:#f1f9fe;font-size:13px;">
+      <div id="wkBox" class="staff-only sejarah-ok" style="display:none;margin:0 0 10px;padding:8px 12px;border:1px solid #a9d8ef;border-radius:8px;background:#f1f9fe;font-size:13px;">
         <b>Pilih wilayah historis:</b>
         <span id="wkBtns" style="display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:8px;vertical-align:middle;"></span>
         <span id="wkAksi" style="display:none;margin-left:10px;">
@@ -1385,7 +1388,7 @@ try{ Object.assign(petaLayerState, JSON.parse(localStorage.getItem('peta_layer')
 let petaInlineLoaded = false;
 let petaKantorKec = [];
 async function petaMuatKantorKec(){
-  if(!APPS_SCRIPT_URL || !authToken || currentRole==='umum') return;
+  if(!APPS_SCRIPT_URL || !authToken || !isStaf()) return;
   try{ const r = await fetch(`${APPS_SCRIPT_URL}?sheet=kantor_kec&token=${encodeURIComponent(authToken)}&t=${Date.now()}`); const j = await r.json();
     if(Array.isArray(j)){ petaKantorKec = j.map(x=>({kd:String(x.kdkec).replace(/^'/,''), nm:x.nmkec, lat:parseFloat(x.lat), lng:parseFloat(x.lng)})).filter(x=>isFinite(x.lat)&&isFinite(x.lng)); applyPetaLayers(); } }catch(e){}
 }
@@ -1393,7 +1396,7 @@ async function petaMuatKantorKec(){
 function petaGambarSls(){
   const host = document.getElementById('petaStatisInline'), sv = host && host.querySelector('svg'); if(!sv) return;
   const lama = sv.querySelector('#lyr-sls'); if(lama) lama.remove();
-  if(currentRole==='umum' || !slsBoundaryData || !(slsBoundaryData.features||[]).some(f=>f.properties && +f.properties.kdsls>0)) return;
+  if(!isStaf() || !slsBoundaryData || !(slsBoundaryData.features||[]).some(f=>f.properties && +f.properties.kdsls>0)) return;
   let d = '';
   const ring = r => { let t=''; r.forEach((c,i)=>{ const p = wkXY({lat:c[1],lng:c[0]}); if(!p) return; t += (i?'L':'M') + Math.round(p[0]) + ' ' + Math.round(p[1]); }); return t + 'Z'; };
   slsBoundaryData.features.forEach(f=>{ const g=f.geometry; if(!g) return;
@@ -1408,7 +1411,7 @@ function petaGambarSls(){
 function petaGambarKantor(){
   const host = document.getElementById('petaStatisInline'), sv = host && host.querySelector('svg'); if(!sv) return;
   const lama = sv.querySelector('#lyr-kantor'); if(lama) lama.remove();
-  if(currentRole==='umum') return;
+  if(!isStaf()) return;
   const NS='http://www.w3.org/2000/svg', g = document.createElementNS(NS,'g'); g.setAttribute('id','lyr-kantor'); let n=0;
   DESA_DATA.forEach(r=>{ const p = wkXY({lat:+r.lat,lng:+r.lng}); if(!p || r.lat==null || r.lng==null) return; n++;
     g.insertAdjacentHTML('beforeend', `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="9" fill="#d62828" stroke="#fff" stroke-width="3"><title>${wkEsc(r.nmdesa||'')}</title></circle>`); });
@@ -1651,7 +1654,7 @@ function wkTautan(){
   return base;
 }
 async function wkTautanTerapkan(){
-  if(wkTautanSelesai || currentRole==='umum') return;
+  if(wkTautanSelesai || !wkBolehBaca()) return;
   const wk = WK_URL.get('wk'), gb = WK_URL.get('gabung'), bg = WK_URL.get('bagi');
   if(!wk && !gb && !bg) { wkTautanSelesai = true; return; }
   if(bg && !wkBagi.length) return;               // tunggu data pembagian dimuat
@@ -1828,7 +1831,7 @@ function wkParseAll(d){
 }
 function wkParse(d, vi){ const all = wkParseAll(d); return all[Math.max(0, Math.min(vi==null?0:vi, all.length-1))]; }
 function wkParseW(wid){ return wkParse(wkSejData[wid], wkVersiIdx[wid]||0); }
-function wkBolehEdit(){ return currentRole==='admin' || (currentRole!=='umum' && wkPenyunting.includes(String(currentUserName||'').toLowerCase())); }
+function wkBolehEdit(){ return currentRole==='admin' || currentRole==='sejarah'; }   // role 'sejarah' menggantikan daftar penyunting
 function wkKeBaris(arr, keys){ return (arr||[]).map(x=>keys.map(k=>x[k]==null?'':x[k]).join(' | ').replace(/( \| )+$/,'')).join('\n'); }
 function wkDariBaris(txt, keys){
   return String(txt||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{ const p=l.split('|').map(x=>x.trim()), o={}; keys.forEach((k,i)=>{ o[k]=p[i]||''; }); return o; });
@@ -1894,7 +1897,7 @@ function wkSejTampil(){
     document.getElementById('wkNlImporLbl').style.display = boleh ? '' : 'none';
     document.getElementById('wkCadangan').style.display = boleh ? '' : 'none';
     document.getElementById('wkSejVersiHapus').style.display = (boleh && semua.length>1) ? '' : 'none';
-    const pb = document.getElementById('wkSejPenBox'); if(pb){ pb.style.display = currentRole==='admin' ? '' : 'none'; const pi = document.getElementById('wkPenInput'); if(pi && document.activeElement!==pi) pi.value = wkPenyunting.join(', '); } }
+    const pb = document.getElementById('wkSejPenBox'); if(pb){ pb.style.display = 'none'; /* daftar penyunting digantikan role 'sejarah' */ const pi = document.getElementById('wkPenInput'); if(pi && document.activeElement!==pi) pi.value = wkPenyunting.join(', '); } }
   const q = (document.getElementById('wkSejCari')||{value:''}).value.trim().toLowerCase();
   const cocok = obj => !q || Object.values(obj).join(' ').toLowerCase().includes(q);
   const pem = o.pemimpin.filter(cocok), lok = o.lokasi.map((l,i)=>({l,i})).filter(x=>cocok(x.l)), nl = o.namaLama.map((n,i)=>({n,i})).filter(x=>cocok(x.n));
@@ -2267,7 +2270,7 @@ function highlight(text, q){
 }
 function mapsLink(lat,lng){
   const latOk = lat!=null && lat!=='' && isFinite(lat), lngOk = lng!=null && lng!=='' && isFinite(lng);
-  if(typeof currentRole!=='undefined' && currentRole==='umum') return `<span class="coord-raw" style="color:#6b7a88;">🔒 Titik koordinat khusus petugas (login)</span>`;
+  if(typeof currentRole!=='undefined' && !isStaf()) return `<span class="coord-raw" style="color:#6b7a88;">🔒 Titik koordinat khusus petugas (login)</span>`;
   if(!latOk || !lngOk){
     // Titik belum diisi (kosong di Google Sheets): jangan tampilkan "NaN" atau tautan peta yang rusak.
     return `<span class="coord-raw" style="color:#8a6d1d;">📍 Belum ada titik koordinat</span>`;
@@ -2412,7 +2415,7 @@ function verifBadge(row, sheetName, idVal, namaItem){
    membantu petugas tahu mana yang perlu disurvei/didigitasi batasnya duluan. Diam (string kosong)
    kalau datanya belum selesai dimuat, supaya tidak salah menandai saat baru buka halaman. */
 function noBoundaryBadge(row){
-  if(!slsBoundaryData || currentRole==='umum') return '';
+  if(!slsBoundaryData || !isStaf()) return '';
   if(findSlsBoundaryFeature(row.kdkec, row.kddesa, row.kdsls, row.kdsubsls)) return '';
   return ` <span class="pill" style="background:#f3e3c9;color:#8a5a1d;border:1px solid #e0b472;" title="Belum ada data batas wilayah (poligon) untuk SLS/sub-SLS ini">🗺️✕ Belum ada batas</span>`;
 }
@@ -2620,7 +2623,7 @@ function ensureSatelliteSource(map){
 /* Tampilkan citra satelit (sembunyikan layer peta Default), atau sebaliknya. */
 function setBaseMapMode(map, mode){
   if(!map) return;
-  if(mode==='satellite' && currentRole==='umum') mode = 'default';   // satelit khusus login
+  if(mode==='satellite' && !isStaf()) mode = 'default';   // satelit khusus login
   try {
     const showDefault = mode !== 'satellite';
     const baseIds = getBaseLayerIds(map);
@@ -2784,7 +2787,7 @@ function wireNearestSlsFallbackClick(map){
         if(feats && feats.length) return; // klik kena fitur lain, biarkan popup masing-masing yang tampil
       } catch(e2){ /* abaikan, lanjut cari SLS terdekat */ }
     }
-    if(currentRole==='umum'){
+    if(!isStaf()){
       new maplibregl.Popup({offset:6}).setLngLat(e.lngLat).setHTML(`<div style="font-size:12px;color:#666;max-width:200px;">Pencarian SLS terdekat memakai titik koordinat dan khusus petugas yang login. Klik di dalam batas wilayah untuk melihat SLS-nya.</div>`).addTo(map);
       return;
     }
@@ -3398,7 +3401,7 @@ function ensureSlsBoundaries(){
   slsBoundaryLoadPromise = (async ()=>{
     try {
       let data;
-      if(currentRole==='umum' || !authToken){
+      if(!isStaf() || !authToken){
         // Pengunjung umum: hanya batas desa (gabungan, disederhanakan). Poligon batas SLS khusus yang login.
         const res = await fetch('batas_desa.geojson'); if(!res.ok) throw new Error('HTTP ' + res.status);
         data = await res.json();
@@ -3862,7 +3865,7 @@ function loadExtraData(){
   extraLoadPromise = Promise.all(Object.keys(EXTRA_FILES).map(async k=>{
     try{
       if(k==='kantor'){   // titik kantor: khusus login, diambil dari Apps Script (tidak ada berkasnya di GitHub)
-        if(currentRole==='umum' || !authToken || !APPS_SCRIPT_URL) return;
+        if(!isStaf() || !authToken || !APPS_SCRIPT_URL) return;
         const r2 = await fetch(`${APPS_SCRIPT_URL}?sheet=berkas_peta&nama=kantor&token=${encodeURIComponent(authToken)}`);
         const j2 = await r2.json(); if(!j2 || j2.error || j2.authError) throw new Error((j2&&j2.error)||'tidak tersedia');
         extraData[k] = j2; return;
@@ -4028,7 +4031,7 @@ function addExtraLayerToggles(map, containerId, section){
   groups.forEach(g=>{ extraVisible[containerId+'|'+g.key] = false; });
   function applyVisibility(){
     groups.forEach(g=>{
-      const vis = extraVisible[containerId+'|'+g.key] && (!g.staff || currentRole!=='umum');
+      const vis = extraVisible[containerId+'|'+g.key] && (!g.staff || wkBolehBaca());
       g.layers.forEach(id=>{ if(map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis ? 'visible' : 'none'); });
     });
   }
@@ -5204,15 +5207,21 @@ function scheduleSessionWarning(loginTimeMs){
   }, delay);
 }
 
+/* Peran: 'umum', 'bps7316' (petugas), 'admin', dan 'sejarah' (khusus catatan sejarah: baca, tulis, sunting). */
+const SEJARAH_PETUGAS_BOLEH_BACA = false;   // samakan dengan SEJARAH_PETUGAS_BOLEH_BACA_ di Code.gs
+function isStaf(){ return currentRole==='admin' || currentRole==='bps7316'; }
+function wkBolehBaca(){ return currentRole==='admin' || currentRole==='sejarah' || (currentRole==='bps7316' && SEJARAH_PETUGAS_BOLEH_BACA); }
 function setRole(role){
-  document.body.classList.remove('role-admin','role-bps7316','role-umum');
+  document.body.classList.remove('role-admin','role-bps7316','role-umum','role-sejarah','sej-petugas');
+  if(SEJARAH_PETUGAS_BOLEH_BACA) document.body.classList.add('sej-petugas');
   document.body.classList.add('role-'+role);
   currentRole = role;
   rolePill.textContent = role==='umum' ? 'UMUM' : `${role.toUpperCase()} — ${currentUserName}`;
   rolePill.className = 'role-pill ' + role;
-  try{ if(role==='admin' || usRows.length) loadUsulan(); }catch(e){}
+  try{ if(role==='admin' || usRows.length) setTimeout(()=>{ try{ loadUsulan(); }catch(e){} }, 0); }catch(e){}   /* ditunda: saat pemulihan login, konstanta belum terdefinisi */
   try{ whMapList.forEach(m=>{ if(m._applyExtraVisibility) m._applyExtraVisibility(); }); }catch(e){}
-  try{ if(role==='umum'){ wkSejData = {}; wkBagi = []; wkBagiAktif = null; whRefresh(); if(typeof setWilayahKerja==='function' && wkAktif!=='semua') setWilayahKerja('semua'); } else if(typeof wkSejMuat==='function') wkSejMuat(); }catch(e){}
+  try{ if(!wkBolehBaca()){ wkSejData = {}; wkBagi = []; wkBagiAktif = null; whRefresh(); if(typeof setWilayahKerja==='function' && wkAktif!=='semua') setWilayahKerja('semua'); } else if(typeof wkSejMuat==='function') wkSejMuat(); }catch(e){}
+  try{ if(role==='sejarah'){ ['panel-progres','panel-riwayat'].forEach(id=>{ const el=document.getElementById(id); if(el) el.classList.remove('active'); }); } }catch(e){}
   loginBtn.style.display = (role==='umum') ? 'inline-block' : 'none';
   logoutBtn.style.display = (role==='umum') ? 'none' : 'inline-block';
 }
@@ -6579,7 +6588,7 @@ function openDesaCoordEdit(id){
 
 /* ---------- INIT ---------- */
 initMaps();
-if(currentRole!=='umum'){ try{ loadExtraData(); }catch(e){} }   // titik kantor (khusus login)
+if(isStaf()){ try{ loadExtraData(); }catch(e){} }   // titik kantor (khusus login)
 ensureSlsBoundaries().then(()=>{ try{ renderSls(); } catch(e){} }); // muat batas poligon SLS di latar belakang (opsional, tidak memblokir tampilan)
 // Kalau halaman dibuka dengan hash tab tertentu (mis. tautan dibagikan dengan #rekap),
 // langsung tampilkan tab itu; kalau tidak ada, biarkan tab default (Cari Dusun/SLS) aktif.
@@ -7542,7 +7551,7 @@ function pgHariIni(){ try{ return new Date().toLocaleDateString('sv-SE'); }catch
 function pgPesan(t, ok){ const m=pgEl('pgMsg'); m.textContent=t||''; m.style.color= ok ? '#0a7a3b' : '#b3261e'; }
 async function loadProgres(){
   if(!APPS_SCRIPT_URL){ pgPesan('Mode offline: progres tidak tersedia.'); return; }
-  if(currentRole==='umum') return;
+  if(!isStaf()) return;
   try{
     const res = await fetch(`${APPS_SCRIPT_URL}?sheet=progres&token=${encodeURIComponent(authToken)}&t=${Date.now()}`);
     const j = await res.json();
@@ -7816,7 +7825,7 @@ pgEl('pgSlide').addEventListener('click', async ()=>{
   btn.disabled = false; btn.textContent = lama;
 });
 
-setInterval(()=>{ if(currentRole!=='umum' && document.visibilityState==='visible' && pgEl('panel-progres').classList.contains('active')) loadProgres(); }, 120000);
+setInterval(()=>{ if(isStaf() && document.visibilityState==='visible' && pgEl('panel-progres').classList.contains('active')) loadProgres(); }, 120000);
 
 setInterval(()=>{ if(currentRole==='admin' && document.visibilityState==='visible') loadUsulan(); }, 180000);
 usSoalBaru();
