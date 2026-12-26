@@ -2620,6 +2620,7 @@ function ensureSatelliteSource(map){
 /* Tampilkan citra satelit (sembunyikan layer peta Default), atau sebaliknya. */
 function setBaseMapMode(map, mode){
   if(!map) return;
+  if(mode==='satellite' && currentRole==='umum') mode = 'default';   // satelit khusus login
   try {
     const showDefault = mode !== 'satellite';
     const baseIds = getBaseLayerIds(map);
@@ -2754,6 +2755,7 @@ function addSatelliteToggle(map, containerId, targetPanel){
 
   const optDefault = makeOption('default', 'Default', 'linear-gradient(135deg,#bfe3c8 0%,#eef1c8 50%,#cfe3f5 100%)');
   const optSatellite = makeOption('satellite', 'Satelit', 'linear-gradient(135deg,#2b3a1f 0%,#4c5a33 45%,#7d8a5a 100%)');
+  optSatellite.classList.add('staff-only');   // citra satelit hanya untuk yang login
   row.appendChild(optDefault);
   row.appendChild(optSatellite);
 
