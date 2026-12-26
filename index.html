@@ -1550,6 +1550,8 @@ function setWilayahKerja(id){
   sv.querySelectorAll('path[id^="kec-"]').forEach(p=>{ p.style.display=''; p.style.fill=''; });
   { const lg=sv.querySelector('#wkLegenda'); if(lg) lg.remove(); }
   sv.querySelectorAll(':scope > text').forEach(t=>{ t.style.display=''; });
+  sv.querySelectorAll(':scope > path:not([id^="kec-"])').forEach(t=>{ t.style.display=''; });   // garis tepi kabupaten
+  { const hh=document.getElementById('petaStatisInline'); if(hh) hh.style.height = w ? 'min(78vh,860px)' : 'min(72vh,620px)'; }   // wilayah terpilih: bingkai lebih tinggi agar peta terisi penuh
   ['lyr-kompas','lyr-skala','lyr-legenda'].forEach(i=>{ const g=sv.querySelector('#'+i); if(g) g.style.display=''; });
   sv.setAttribute('viewBox', wkViewBoxAsli);
   const info = document.getElementById('wkInfo'), aksi = document.getElementById('wkAksi');
@@ -1562,6 +1564,7 @@ function setWilayahKerja(id){
     sv.querySelectorAll('[id^="lyr-"]').forEach(g=>{ if(!['lyr-kompas','lyr-skala','lyr-legenda'].includes(g.id)) g.setAttribute('clip-path','url(#wkClip)'); });
     ['lyr-kompas','lyr-skala','lyr-legenda'].forEach(i=>{ const g=sv.querySelector('#'+i); if(g) g.style.display='none'; });
     sv.querySelectorAll(':scope > text').forEach(t=>{ t.style.display='none'; });
+    sv.querySelectorAll(':scope > path:not([id^="kec-"])').forEach(t=>{ t.style.display='none'; });   // garis tepi kabupaten di luar wilayah
     let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
     pilih.forEach(p=>{ const b=p.getBBox(); x1=Math.min(x1,b.x); y1=Math.min(y1,b.y); x2=Math.max(x2,b.x+b.width); y2=Math.max(y2,b.y+b.height); });
     const judulTxt = (w.id==='kustom' ? 'Peta Kecamatan ' + w.ket : w.id==='bagi' ? 'Peta ' + w.nama : 'Peta Wilayah Historis ' + w.nama) + ' · Kab. Enrekang';
