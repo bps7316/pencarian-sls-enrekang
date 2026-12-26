@@ -16,7 +16,7 @@
  * Menaikkan CACHE_VERSION tetap berguna sesekali (misalnya kalau mengganti
  * ikon/manifest), karena itu akan membersihkan cache lama yang menumpuk.
  */
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const CACHE_NAME = 'sls-enrekang-' + CACHE_VERSION;
 
 // Berkas inti aplikasi (app shell) yang wajib tersedia offline.
@@ -29,8 +29,7 @@ const CORE_ASSETS = [
   './icon-512.png',
   './icon-512-maskable.png',
   './peta_wilayah_enrekang.svg',
-  './batas_sls.geojson',          // batas MFD 2026-1
-  './batas_sls_2025_2.geojson'    // batas arsip MFD 2025-2
+  './batas_desa.geojson'          // batas desa untuk publik (batas SLS hanya untuk yang login, tidak di-cache di sini)
 ];
 
 self.addEventListener('install', (event) => {

@@ -1389,6 +1389,21 @@ async function petaMuatKantorKec(){
   try{ const r = await fetch(`${APPS_SCRIPT_URL}?sheet=kantor_kec&token=${encodeURIComponent(authToken)}&t=${Date.now()}`); const j = await r.json();
     if(Array.isArray(j)){ petaKantorKec = j.map(x=>({kd:String(x.kdkec).replace(/^'/,''), nm:x.nmkec, lat:parseFloat(x.lat), lng:parseFloat(x.lng)})).filter(x=>isFinite(x.lat)&&isFinite(x.lng)); applyPetaLayers(); } }catch(e){}
 }
+/* Garis batas SLS pada Peta Ringkas: digambar dari poligon SLS hanya setelah login (tidak ada di berkas SVG publik). */
+function petaGambarSls(){
+  const host = document.getElementById('petaStatisInline'), sv = host && host.querySelector('svg'); if(!sv) return;
+  const lama = sv.querySelector('#lyr-sls'); if(lama) lama.remove();
+  if(currentRole==='umum' || !slsBoundaryData || !(slsBoundaryData.features||[]).some(f=>f.properties && +f.properties.kdsls>0)) return;
+  let d = '';
+  const ring = r => { let t=''; r.forEach((c,i)=>{ const p = wkXY({lat:c[1],lng:c[0]}); if(!p) return; t += (i?'L':'M') + Math.round(p[0]) + ' ' + Math.round(p[1]); }); return t + 'Z'; };
+  slsBoundaryData.features.forEach(f=>{ const g=f.geometry; if(!g) return;
+    const polys = g.type==='Polygon' ? [g.coordinates] : g.type==='MultiPolygon' ? g.coordinates : [];
+    polys.forEach(pl=> pl.forEach(r=>{ d += ring(r); })); });
+  if(!d) return;
+  const gs = document.createElementNS('http://www.w3.org/2000/svg','g'); gs.setAttribute('id','lyr-sls'); gs.setAttribute('fill','none'); gs.setAttribute('stroke','#8a8a8a'); gs.setAttribute('stroke-width','1');
+  gs.innerHTML = '<path d="'+d+'"/>';
+  const ref = sv.querySelector('#lyr-sungai') || sv.querySelector('#lyr-batas-desa'); if(ref) sv.insertBefore(gs, ref); else sv.appendChild(gs);
+}
 /* Titik kantor desa pada Peta Ringkas: digambar dari DESA_DATA hanya setelah login (tidak ada di berkas SVG publik). */
 function petaGambarKantor(){
   const host = document.getElementById('petaStatisInline'), sv = host && host.querySelector('svg'); if(!sv) return;
@@ -1408,6 +1423,7 @@ function petaGambarKantor(){
   }
 }
 function applyPetaLayers(){
+  try{ petaGambarSls(); }catch(e){}
   try{ petaGambarKantor(); }catch(e){}
   const host = document.getElementById('petaStatisInline'); if(!host) return;
   Object.keys(PETA_LAYER_MAP).forEach(k=>{
@@ -1911,7 +1927,8 @@ function wkSejTampil(){
   try{ wkNamaCariJalan(); }catch(e){}
 }
 async function wkSejMuat(){
-  if(!APPS_SCRIPT_URL || !authToken) return;   // catatan sejarah hanya untuk yang login
+  let _u; try{ _u = APPS_SCRIPT_URL; }catch(e){ setTimeout(wkSejMuat, 300); return; }   // dipanggil saat pemulihan login, sebelum konstanta terdefinisi
+  if(!_u || !authToken) return;   // catatan sejarah hanya untuk yang login
   try{
     const r = await fetch(`${APPS_SCRIPT_URL}?sheet=sejarah&token=${encodeURIComponent(authToken)}&t=${Date.now()}`); const j = await r.json();
     if(!Array.isArray(j)) return;
@@ -2395,7 +2412,7 @@ function verifBadge(row, sheetName, idVal, namaItem){
    membantu petugas tahu mana yang perlu disurvei/didigitasi batasnya duluan. Diam (string kosong)
    kalau datanya belum selesai dimuat, supaya tidak salah menandai saat baru buka halaman. */
 function noBoundaryBadge(row){
-  if(!slsBoundaryData) return '';
+  if(!slsBoundaryData || currentRole==='umum') return '';
   if(findSlsBoundaryFeature(row.kdkec, row.kddesa, row.kdsls, row.kdsubsls)) return '';
   return ` <span class="pill" style="background:#f3e3c9;color:#8a5a1d;border:1px solid #e0b472;" title="Belum ada data batas wilayah (poligon) untuk SLS/sub-SLS ini">🗺️✕ Belum ada batas</span>`;
 }
@@ -3378,10 +3395,16 @@ function ensureSlsBoundaries(){
   if(slsBoundaryLoadPromise) return slsBoundaryLoadPromise;
   slsBoundaryLoadPromise = (async ()=>{
     try {
-      const res = await fetch(MFD_BOUNDARY_FILES[mfdVersion] || 'batas_sls.geojson');
-      if(!res.ok) throw new Error('HTTP ' + res.status);
-      try{ updateBoundaryDate(res.headers.get('last-modified')); }catch(_){}
-      const data = await res.json();
+      let data;
+      if(currentRole==='umum' || !authToken){
+        // Pengunjung umum: hanya batas desa (gabungan, disederhanakan). Poligon batas SLS khusus yang login.
+        const res = await fetch('batas_desa.geojson'); if(!res.ok) throw new Error('HTTP ' + res.status);
+        data = await res.json();
+      } else {
+        const res = await fetch(`${APPS_SCRIPT_URL}?sheet=berkas_peta&nama=${mfdVersion==='2025_2'?'sls_2025_2':'sls_2026_1'}&token=${encodeURIComponent(authToken)}`);
+        data = await res.json();
+        if(!data || data.error || data.authError) throw new Error((data && data.error) || 'Batas SLS tidak tersedia');
+      }
       slsBoundaryData = data;
       slsBoundaryIndex = new Map();
       (data.features || []).forEach(f=>{
@@ -3389,6 +3412,7 @@ function ensureSlsBoundaries(){
         slsBoundaryIndex.set(boundaryKey(p.kdkec, p.kddesa, p.kdsls, p.kdsubsls), f);
       });
       [mapSls, mapDesa, mapPeta].forEach(m=>{ if(m) ensureBoundaryLayer(m); });
+      try{ applyPetaLayers(); }catch(_){}
       // Batas Desa/Kecamatan/Kabupaten tidak punya file sendiri — dihitung otomatis dari gabungan
       // (dissolve) poligon-poligon SLS yang ada, di latar belakang, lalu dipasang ke semua peta.
       computeAdminBoundaries().then(()=>{
@@ -3835,6 +3859,12 @@ function loadExtraData(){
   if(extraLoadPromise) return extraLoadPromise;
   extraLoadPromise = Promise.all(Object.keys(EXTRA_FILES).map(async k=>{
     try{
+      if(k==='kantor'){   // titik kantor: khusus login, diambil dari Apps Script (tidak ada berkasnya di GitHub)
+        if(currentRole==='umum' || !authToken || !APPS_SCRIPT_URL) return;
+        const r2 = await fetch(`${APPS_SCRIPT_URL}?sheet=berkas_peta&nama=kantor&token=${encodeURIComponent(authToken)}`);
+        const j2 = await r2.json(); if(!j2 || j2.error || j2.authError) throw new Error((j2&&j2.error)||'tidak tersedia');
+        extraData[k] = j2; return;
+      }
       const r = await fetch(EXTRA_FILES[k], {cache:'no-cache'});
       if(!r.ok) throw new Error('HTTP '+r.status);
       extraData[k] = await r.json();
@@ -4679,7 +4709,6 @@ slsOnlyUnverified.addEventListener('change', renderSls);
 slsOnlyNoBoundary.addEventListener('change', renderSls);
 // Begitu data batas wilayah selesai dimuat di latar belakang, badge & filter "belum ada batas" perlu
 // dihitung ulang (sebelumnya semua dianggap "belum diketahui" karena slsBoundaryData masih null).
-ensureSlsBoundaries().then(()=>{ try{ renderSls(); } catch(e){} });
 document.getElementById('slsResetBtn').addEventListener('click', ()=>{
   slsSearch.value = '';
   slsKecFilter.value = '';
@@ -5217,7 +5246,7 @@ loginBtn.addEventListener('click', ()=>{
         try { sessionStorage.setItem(AUTH_KEY, JSON.stringify({token:r.token, username:r.username, role:r.role, loginTime:loginTimeMs})); } catch(e){}
         setRole(r.role);
         scheduleSessionWarning(loginTimeMs);
-        try{ syncFromSheets(true); }catch(e){}   // muat ulang data lengkap (dengan titik koordinat) setelah login
+        setTimeout(()=>{ try{ location.reload(); }catch(e){} }, 300);   // muat ulang agar data lengkap (koordinat, batas SLS) terambil dengan token
       } else {
         alert((r && r.error) || 'Login gagal.');
       }
@@ -6548,7 +6577,8 @@ function openDesaCoordEdit(id){
 
 /* ---------- INIT ---------- */
 initMaps();
-ensureSlsBoundaries(); // muat batas poligon SLS di latar belakang (opsional, tidak memblokir tampilan)
+if(currentRole!=='umum'){ try{ loadExtraData(); }catch(e){} }   // titik kantor (khusus login)
+ensureSlsBoundaries().then(()=>{ try{ renderSls(); } catch(e){} }); // muat batas poligon SLS di latar belakang (opsional, tidak memblokir tampilan)
 // Kalau halaman dibuka dengan hash tab tertentu (mis. tautan dibagikan dengan #rekap),
 // langsung tampilkan tab itu; kalau tidak ada, biarkan tab default (Cari Dusun/SLS) aktif.
 if(location.hash){
